@@ -7,6 +7,6 @@ opencv-python-headless>=4.9
 pytest>=8.0
 httpx>=0.27
 
-# Motor topview (cámara fija): funciona con lo de arriba, sin GPU ni modelos.
-#   Mejor detección con YOLO (opcional): pip install -r requirements-yolo.txt
+# Motor topview (cámara fija): detector YOLOX-s preentrenado en ONNX, ejecutado con OpenCV (sin PyTorch).
+#   El modelo (36 MB) se descarga solo: python -m app.tools.descargar_modelo
 # Motor gamestate: SoccerNet sn-gamestate / TrackLab, se instala aparte y requiere GPU.

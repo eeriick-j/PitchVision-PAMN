@@ -5,7 +5,7 @@ Aplicación Android nativa que analiza **vídeos de fútbol**: a partir de un v�
 sprints, posesión, compacidad) y **mapas de calor**. Proyecto final de *Programación de
 Aplicaciones Móviles Nativas* (4.º Ingeniería Informática, ULPGC).
 
-El análisis de vídeo (visión por computador) se ejecuta en un **servicio Python**
+El análisis de vídeo se ejecuta en un **servicio Python** con modelos preentrenados (el móvil no entrena ni ejecuta modelos)
 incluido en `backend/`; el móvil sube el vídeo, sigue el progreso y guarda el resultado para
 consultarlo sin conexión.
 
@@ -25,7 +25,7 @@ Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para e
 | Modo | Entrada | Modelos |
 | --- | --- | --- |
 | Retransmisión (`gamestate`) | Vídeo de TV | SoccerNet **sn-gamestate**: YOLOv8, ReID, tracking, equipo y calibración de campo preentrenados |
-| Cámara fija (`topview`) | Vídeo real con la cámara quieta (dron estático, cenital o grada) y el campo entero visible | Resta de fondo + seguimiento propio + homografía con detección automática del campo; **funciona en CPU, sin descargar modelos**. YOLO opcional |
+| Cámara fija (`topview`) | Vídeo real con la cámara quieta (dron estático, cenital o grada) y el campo entero visible | **YOLOX-s preentrenado (COCO, ONNX)** detecta jugadores y balón; homografía de 4 esquinas al campo y seguimiento. **Funciona en CPU, sin PyTorch** |
 | Demo (`demo`) | Cualquiera | Partido sintético, sin GPU (se marca como «Datos simulados») |
 
 ## Capturas
@@ -39,7 +39,7 @@ Ilustración del resultado (render del motor demo):
 
 Kotlin 2.2 · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room 2.8 (v2 con migración) ·
 DataStore · Corrutinas y Flow · OkHttp 4.12 · Credential Manager y MSAL (acceso social) ·
-Backend: Python · FastAPI · NumPy (opcional: PyTorch, ultralytics, OpenCV).
+Backend: Python · FastAPI · OpenCV · modelo preentrenado YOLOX-s (ONNX).
 
 ## Arquitectura
 
@@ -77,7 +77,8 @@ Detalle y justificación en la memoria (`docs/Memoria_PitchVision.pdf`).
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest                                    # 31 tests (incluye un vídeo .mp4 de extremo a extremo)
+python -m app.tools.descargar_modelo                # modelo preentrenado de detección (36 MB, una vez)
+python -m pytest                                    # 37 tests (incluye un vídeo .mp4 de extremo a extremo)
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -154,10 +155,11 @@ esquema siempre coincide con el cliente configurado.
 | --- | --- | --- |
 | Servicio de análisis propio (`backend/`) | Procesar vídeos | URL en Ajustes de la app; sin credenciales |
 | Google Identity / Microsoft Entra | Acceso social | `local.properties` (no versionado) |
-| OpenCV (Apache 2.0) | Motor `topview`: lectura de vídeo, calibración y detección | `backend/requirements.txt` |
-| SoccerNet `sn-gamestate`, ultralytics YOLO (opcionales) | Motor `gamestate` y detector YOLO del motor `topview` | Variables de entorno de `backend/README.md` |
+| **YOLOX-s** (Megvii, Apache 2.0), pesos COCO en ONNX | Motor `topview`: detección de jugadores y balón (modelo preentrenado, sin reentrenar) | Se descarga con `python -m app.tools.descargar_modelo` (SHA-256 verificado) |
+| OpenCV (Apache 2.0) | Lectura de vídeo, ejecución del modelo ONNX (DNN) y geometría | `backend/requirements.txt` |
+| SoccerNet `sn-gamestate` (opcional) | Motor `gamestate` (retransmisión, requiere GPU) | Variables de entorno de `backend/README.md` |
 
-Ningún secreto se versiona. Los modelos y datasets tienen sus propias licencias (ultralytics: AGPL-3.0;
+Ningún secreto se versiona. Los modelos y datasets tienen sus propias licencias (YOLOX: Apache 2.0; los pesos están entrenados con COCO, CC BY 4.0;
 los datos de SoccerNet y SoccerTrack, sus condiciones de uso). Los iconos son de Material Icons (Apache 2.0)
 y las ilustraciones de `docs/img` son propias.
 

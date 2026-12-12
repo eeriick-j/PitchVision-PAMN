@@ -20,12 +20,14 @@
 
 ## Recorrido con vídeo real (modo «Cámara fija»)
 
+0. La primera vez, `backend/iniciar_backend.bat` descarga el modelo preentrenado de detección (36 MB, necesita internet).
 1. Elige un clip de **cámara fija con el campo entero visible** (dron estático, cenital o grada; 10–60 s bastan).
+   Los jugadores deben medir al menos ~25–30 px de alto en el vídeo (4K o plano más cercano mejor que 1080p con el campo entero).
 2. Comprueba la calibración antes de subirlo: `cd backend && python -m app.tools.calibrar mi_partido.mp4`
    y abre `calibracion.jpg`. A la derecha el campo debe verse como un rectángulo con las líneas rectas.
    Si no, define `PITCH_CORNERS` con las esquinas (véase `backend/README.md`) y reinicia el servidor.
 3. En la app: **Nuevo análisis** → el modo **Cámara fija** ya viene seleccionado → **Analizar**. El progreso real
-   avanza mientras el servidor procesa; el resultado **no** lleva la insignia «Datos simulados».
+   avanza mientras el servidor procesa (en CPU puede tardar varios minutos; prueba con un clip de 10–20 s); el resultado **no** lleva la insignia «Datos simulados».
 4. Revisa el minimapa contra el vídeo original: los puntos deben seguir a los jugadores y los dos colores
    corresponderse con las dos camisetas. La posesión aparece como «—» porque este modo no detecta el balón.
 
