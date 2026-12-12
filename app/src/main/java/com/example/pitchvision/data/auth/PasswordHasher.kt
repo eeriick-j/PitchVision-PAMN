@@ -24,12 +24,14 @@ class PasswordHasher(
     }
 
     fun hash(password: String): PasswordHash {
+        require(password.isNotEmpty()) { "password must not be empty" }
         val salt = ByteArray(saltLengthBytes).also(secureRandom::nextBytes)
         val derived = derive(password, salt)
         return PasswordHash(hash = derived.toHex(), salt = salt.toHex())
     }
 
     fun verify(password: String, hashHex: String, saltHex: String): Boolean {
+        if (password.isEmpty()) return false
         val expected = hashHex.hexToBytesOrNull() ?: return false
         val salt = saltHex.hexToBytesOrNull() ?: return false
         if (expected.isEmpty()) return false
@@ -74,7 +76,11 @@ class PasswordHasher(
 }
 
 private fun ByteArray.toHex(): String = buildString(size * 2) {
-    for (byte in this@toHex) append(HEX[byte.toInt() and 0xFF])
+    for (byte in this@toHex) {
+        val value = byte.toInt() and 0xFF
+        append(HEX[value shr 4])
+        append(HEX[value and 0x0F])
+    }
 }
 
 private fun String.hexToBytesOrNull(): ByteArray? {
