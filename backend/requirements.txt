@@ -1,11 +1,12 @@
-# Núcleo (suficiente para el modo demo y para los tests)
+# Núcleo (modo demo, motor topview y tests)
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 python-multipart==0.0.20
 numpy>=1.26
+opencv-python-headless>=4.9
 pytest>=8.0
 httpx>=0.27
 
-# Motores reales (opcionales, ver backend/README.md):
-#   gamestate -> SoccerNet sn-gamestate / TrackLab (se instala aparte, requiere GPU)
-#   topview   -> pip install ultralytics opencv-python scikit-learn
+# Motor topview (cámara fija): funciona con lo de arriba, sin GPU ni modelos.
+#   Mejor detección con YOLO (opcional): pip install -r requirements-yolo.txt
+# Motor gamestate: SoccerNet sn-gamestate / TrackLab, se instala aparte y requiere GPU.
