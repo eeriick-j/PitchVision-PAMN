@@ -5,7 +5,7 @@ Aplicación Android nativa que analiza **vídeos de fútbol**: a partir de un v�
 sprints, posesión, compacidad) y **mapas de calor**. Proyecto final de *Programación de
 Aplicaciones Móviles Nativas* (4.º Ingeniería Informática, ULPGC).
 
-Los modelos de visión (SoccerNet y estilo SoccerTrack) se ejecutan en un **servicio Python**
+El análisis de vídeo (visión por computador) se ejecuta en un **servicio Python**
 incluido en `backend/`; el móvil sube el vídeo, sigue el progreso y guarda el resultado para
 consultarlo sin conexión.
 
@@ -25,7 +25,7 @@ Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para e
 | Modo | Entrada | Modelos |
 | --- | --- | --- |
 | Retransmisión (`gamestate`) | Vídeo de TV | SoccerNet **sn-gamestate**: YOLOv8, ReID, tracking, equipo y calibración de campo preentrenados |
-| Cenital (`topview`) | Vídeo de dron / ojo de pez | YOLO preentrenado + ByteTrack + homografía de 4 esquinas (estilo **SoccerTrack**) |
+| Cámara fija (`topview`) | Vídeo real con la cámara quieta (dron estático, cenital o grada) y el campo entero visible | Resta de fondo + seguimiento propio + homografía con detección automática del campo; **funciona en CPU, sin descargar modelos**. YOLO opcional |
 | Demo (`demo`) | Cualquiera | Partido sintético, sin GPU (se marca como «Datos simulados») |
 
 ## Capturas
@@ -71,13 +71,13 @@ Detalle y justificación en la memoria (`docs/Memoria_PitchVision.pdf`).
 
 ## Compilación y ejecución
 
-**1. Backend (modo demo, sin GPU):**
+**1. Backend (modos `topview` y `demo`, sin GPU):**
 
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest                                    # 12 tests
+python -m pytest                                    # 31 tests (incluye un vídeo .mp4 de extremo a extremo)
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -92,8 +92,18 @@ o abrir el proyecto en Android Studio y ejecutar `app` en un emulador/dispositiv
 En el emulador el servidor es `http://10.0.2.2:8000` (valor por defecto); en un móvil físico, la IP
 del PC en la red local, configurada en **Ajustes**. Guía de demo y pruebas en [`docs/DEMO.md`](docs/DEMO.md).
 
-Para los motores reales (`gamestate`, `topview`) consulta [`backend/README.md`](backend/README.md).
-Su adaptador está escrito pero requiere GPU y no se ha podido validar en el entorno de desarrollo.
+En Windows basta con hacer doble clic en `backend/iniciar_backend.bat` (crea el entorno e instala lo necesario).
+
+**Analizar un vídeo real** (modo «Cámara fija»): el vídeo debe tener la cámara quieta y el campo completo visible.
+Antes de subirlo puedes comprobar que el campo se calibra bien:
+
+```bash
+cd backend
+python -m app.tools.calibrar mi_partido.mp4     # escribe calibracion.jpg (campo detectado + vista cenital)
+```
+
+Si las esquinas no son correctas, defínelas a mano con `PITCH_CORNERS` (véase [`backend/README.md`](backend/README.md)).
+El motor `gamestate` (retransmisión de TV) requiere GPU y no se ha podido validar en el entorno de desarrollo.
 
 ## Configuración de Google y Microsoft
 
@@ -144,7 +154,8 @@ esquema siempre coincide con el cliente configurado.
 | --- | --- | --- |
 | Servicio de análisis propio (`backend/`) | Procesar vídeos | URL en Ajustes de la app; sin credenciales |
 | Google Identity / Microsoft Entra | Acceso social | `local.properties` (no versionado) |
-| SoccerNet `sn-gamestate`, SoccerTrack, ultralytics YOLO | Modelos de los motores reales | Variables de entorno de `backend/README.md` |
+| OpenCV (Apache 2.0) | Motor `topview`: lectura de vídeo, calibración y detección | `backend/requirements.txt` |
+| SoccerNet `sn-gamestate`, ultralytics YOLO (opcionales) | Motor `gamestate` y detector YOLO del motor `topview` | Variables de entorno de `backend/README.md` |
 
 Ningún secreto se versiona. Los modelos y datasets tienen sus propias licencias (ultralytics: AGPL-3.0;
 los datos de SoccerNet y SoccerTrack, sus condiciones de uso). Los iconos son de Material Icons (Apache 2.0)

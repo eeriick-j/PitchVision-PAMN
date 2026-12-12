@@ -198,16 +198,17 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 | Elemento | Uso |
 | --- | --- |
 | **SoccerNet sn-gamestate (TrackLab)** | Motor `gamestate`: detección (YOLOv8), ReID, seguimiento, afiliación a equipo y calibración de campo preentrenados → posiciones en el campo. |
-| **SoccerTrack** (vídeo cenital con ojo de pez y dron) | Motor `topview`: detección y seguimiento con YOLO + ByteTrack, paso a campo con homografía de cuatro esquinas (el registro de campo manual que usa SoccerTrack) y equipo por color de camiseta (k-means). |
+| **OpenCV** (motor `topview`, vídeo de cámara fija; SoccerTrack como referencia de vídeo cenital) | Fondo por mediana de fotogramas, detección del campo por color y homografía de cuatro esquinas, detección de jugadores por resta de fondo filtrada por tamaño físico (metros), seguimiento propio (`Tracker`, asociación voraz con predicción de velocidad) y equipo por color de camiseta (k-means en Lab). Opcionalmente YOLO (ultralytics) como detector. Funciona en CPU sin descargar modelos. |
 | Motor `demo` | Partido sintético determinista (4-4-2 vs 4-4-2) para ejecutar todo sin GPU. |
 | Google (Credential Manager) y Microsoft (MSAL) | Acceso social (módulo previo). |
 | OkHttp 4.12 | Cliente HTTP. |
 
 ### Decisiones técnicas relevantes y limitaciones conocidas
 
-- **SoccerTrack es sobre todo un conjunto de datos** (vídeo, cajas y GNSS) con herramientas asociadas; los pesos del motor `topview` son YOLO genéricos (COCO) salvo que se aporten unos ajustados a SoccerTrack mediante `YOLO_WEIGHTS`.
+- **El motor `topview` exige cámara fija y el campo entero visible**: la homografía es única para todo el vídeo. Si más del 30 % del campo «se mueve» de forma sostenida se rechaza el vídeo con un mensaje claro. El campo se detecta como el mayor polígono verde del fondo; si falla se indica con `PITCH_CORNERS`, y `python -m app.tools.calibrar` genera una imagen para comprobarlo.
+- **Límites de la detección por movimiento**: dos jugadores muy pegados pueden fundirse en uno; un jugador inmóvil durante todo el vídeo pasa a formar parte del fondo; árbitros y porteros se asignan a un equipo por su color. No detecta el balón, por lo que la posesión es `null` (con YOLO sí se detecta el balón). El detector YOLO opcional está conectado al mismo seguimiento pero **no se ha podido ejecutar en el entorno de desarrollo** (sin acceso a PyTorch ni a los pesos).
 - El baseline de SoccerNet-GSR detecta personas, no el balón: con `gamestate` la posesión es `null` y la app lo indica en lugar de inventarla.
-- Los adaptadores `gamestate` y `topview` **no se han ejecutado** en el entorno de desarrollo (sin GPU ni los pesos); su lectura del formato de salida de TrackLab es defensiva y falla con mensajes claros. Hay que validarlos en una máquina con GPU (véase apartado 7).
+- El adaptador `gamestate` **no se ha ejecutado** en el entorno de desarrollo (sin GPU ni los pesos); su lectura del formato de salida de TrackLab es defensiva y falla con mensajes claros. Hay que validarlo en una máquina con GPU (véase apartado 7).
 - `usesCleartextTraffic` está activo para hablar con un servidor en la red local durante el desarrollo; en producción debe usarse HTTPS.
 - El sondeo continúa con la app en memoria; para trabajos de horas sería más robusto `WorkManager`.
 
@@ -217,8 +218,12 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 
 | Suite | Casos | Ejecución | Resultado |
 | --- | --- | --- | --- |
-| `backend/tests/test_stats.py` | 6: velocidad constante, sprint contado una vez, salto de identidad ignorado, posesión nula sin balón, forma del mapa de calor, entrada vacía | `python -m pytest` | **12 de 12 superados** (junto con `test_api.py`) |
+| `backend/tests/test_stats.py` | 6: velocidad constante, sprint contado una vez, salto de identidad ignorado, posesión nula sin balón, forma del mapa de calor, entrada vacía | `python -m pytest` | superados |
 | `backend/tests/test_api.py` | 6: flujo demo completo, extensión inválida, archivo vacío, motor desconocido, id inexistente, fallo de motor | ídem | superados |
+| `backend/tests/test_tracking.py` | 5: identidad en trayectorias paralelas, oclusión corta, identidad nueva tras un hueco largo, descarte de falsos positivos, duración mínima | ídem | superados |
+| `backend/tests/test_calibration.py` | 7: orden de esquinas, validación de `PITCH_CORNERS`, orientación del lado largo, homografía y escala, detección automática del campo, error sin campo, herramienta de calibración | ídem | superados |
+| `backend/tests/test_topview.py` | 5: sobre un vídeo `.mp4` sintético con verdad de terreno (16 jugadores, perspectiva, ruido) — recall ≥ 95 %, error medio < 1 m, equipos correctos y orientados; esquinas manuales; cámara en movimiento rechazada; vídeo sin campo; archivo corrupto | ídem | superados |
+| `backend/tests/test_api_real.py` | 2: subida de un `.mp4` por la API con el motor `topview` hasta el JSON final (sin posesión inventada, vídeo borrado, coordenadas dentro del campo); error legible con un vídeo inservible | ídem | superados |
 | `ResultParserTest` (app) | 3: equipos/jugadores/cuadros, `null` en posesión y balón, JSON mal formado | `./gradlew :app:testDebugUnitTest` | ⚠ COMPLETAR (ejecutar y anotar) |
 | `ServerUrlTest` (app) | 2: direcciones válidas e inválidas | ídem | ⚠ COMPLETAR |
 | `AuthValidatorTest`, `PasswordHasherTest` (previos) | validación y hash | ídem | ⚠ COMPLETAR |
@@ -249,9 +254,11 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 
 **Errores detectados y correcciones.** ⚠ COMPLETAR con los hallados al ejecutar A1–A10. Durante el desarrollo del backend, la ejecución de los tests no reveló fallos.
 
-**Evidencias:** salida de `pytest` (12 superados) y capturas de A2, A3 y A6 ⚠ COMPLETAR.
+**Evidencias:** salida de `pytest` (31 superados) y capturas de A2, A3 y A6 ⚠ COMPLETAR.
 
-**Validación pendiente de los motores reales.** Procedimiento: en un equipo con GPU, instalar `sn-gamestate`, arrancar el backend con `SN_GAMESTATE_DIR` y analizar un clip de 30 s de SoccerNet-GSR; comprobar que las posiciones caen dentro del campo y comparar la distancia recorrida con la verdad terreno del propio conjunto de datos.
+**Validación del motor `topview`.** Con el vídeo sintético (verdad de terreno conocida) se midió: 16 de 16 jugadores seguidos, recall del 100 % a ≤ 2,5 m, error medio de 0,57 m (percentil 95: 0,83 m) y 100 % de acierto de equipo. El mismo vídeo se subió por HTTP a un servidor `uvicorn` real y se obtuvo el resultado con todos los campos que exige la app. Es un vídeo sintético: **la precisión con partidos reales aún debe medirse** con un clip de cámara fija (procedimiento: `python -m app.tools.calibrar`, analizar un clip corto y contrastar a ojo el minimapa con el vídeo).
+
+**Validación pendiente del motor `gamestate`.** Procedimiento: en un equipo con GPU, instalar `sn-gamestate`, arrancar el backend con `SN_GAMESTATE_DIR` y analizar un clip de 30 s de SoccerNet-GSR; comprobar que las posiciones caen dentro del campo y comparar la distancia recorrida con la verdad terreno del propio conjunto de datos.
 
 ## 8 Proceso de desarrollo y gestión del proyecto
 
@@ -303,11 +310,11 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 
 ## 10 Conclusiones y trabajo futuro
 
-**Cumplimiento de objetivos.** Se entrega un recorrido completo —acceso, subida, seguimiento, resultado con minimapa, estadísticas y mapas de calor, y consulta sin conexión— con una arquitectura en capas, trabajo asíncrono sin bloquear la UI, manejo de errores y estados de carga, y pruebas automatizadas de la lógica de estadísticas y de la API (12 superadas). La integración con los modelos reales de SoccerNet y SoccerTrack está implementada como adaptadores, pero **pendiente de validar** con GPU; el modo demo permite defender y probar todo el flujo sin ella.
+**Cumplimiento de objetivos.** Se entrega un recorrido completo —acceso, subida, seguimiento, resultado con minimapa, estadísticas y mapas de calor, y consulta sin conexión— con una arquitectura en capas, trabajo asíncrono sin bloquear la UI, manejo de errores y estados de carga, y pruebas automatizadas de las estadísticas, el seguimiento, la calibración, el motor de vídeo y la API (31 superadas). El motor `topview` analiza vídeo real de cámara fija en CPU y está validado con un vídeo sintético con verdad de terreno; falta medir su precisión con partidos reales. El adaptador de SoccerNet (`gamestate`) está escrito pero **pendiente de validar** con GPU; el modo demo permite probar todo el flujo sin vídeo real.
 
 **Dificultades y aprendizajes.** Elegir dónde ejecutar los modelos (móvil frente a servidor), diseñar un seguimiento robusto que sobreviva a cerrar la app, y modelar los datos para lectura offline sin sobreingeniería.
 
-**Limitaciones (no funcionalidades entregadas).** Sin identidad de jugadores ni dorsales; posesión solo si el motor detecta balón; precisión del motor `topview` dependiente de los pesos y de la calibración manual de esquinas; tráfico HTTP sin cifrar en desarrollo; sondeo en memoria en lugar de `WorkManager`; sin cuentas en el servidor (cualquiera con la URL puede usarlo).
+**Limitaciones (no funcionalidades entregadas).** Sin identidad de jugadores ni dorsales; posesión solo si el motor detecta balón; el motor `topview` exige cámara fija con el campo completo visible y no detecta el balón sin YOLO; tráfico HTTP sin cifrar en desarrollo; sondeo en memoria en lugar de `WorkManager`; sin cuentas en el servidor (cualquiera con la URL puede usarlo).
 
 **Mejoras futuras.** Autenticación del servidor (token), `WorkManager` y notificación al terminar, detector de balón, calibración de esquinas desde la app tocando el vídeo, exportación del informe en PDF, versión iOS.
 

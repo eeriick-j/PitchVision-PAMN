@@ -4,13 +4,13 @@ Servicio FastAPI que recibe un vídeo de fútbol, lo procesa en segundo plano y 
 posiciones sobre un minimapa (metros) y estadísticas. La app Android solo se comunica con
 esta API: así los modelos pesados (PyTorch, GPU) no se ejecutan en el móvil.
 
-## Ejecución rápida (modo demo, sin GPU)
+## Ejecución rápida (sin GPU)
 
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest                                    # 12 tests
+python -m pytest                                    # 31 tests (incluye un vídeo .mp4 de extremo a extremo)
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -33,7 +33,7 @@ El vídeo se borra del servidor al acabar el procesamiento; solo se conserva `re
 | --- | --- | --- | --- |
 | `demo` | cualquier vídeo | ninguno (partido sintético, `simulated: true`) | probado |
 | `gamestate` | retransmisión (cámara de TV) | SoccerNet **sn-gamestate / TrackLab**: YOLOv8, ReID, tracking, equipo y calibración de campo preentrenados | adaptador escrito; requiere GPU y no se ha ejecutado en el entorno de desarrollo |
-| `topview` | vídeo cenital/dron (estilo **SoccerTrack**) | YOLO preentrenado (ultralytics) + ByteTrack + homografía de 4 esquinas + k‑means por camiseta | adaptador escrito; sin ejecutar |
+| `topview` | **vídeo real de cámara fija** (dron estático, cenital, grada) con el campo entero visible | resta de fondo + `Tracker` propio + homografía de 4 esquinas (detectadas solas) + k‑means por camiseta; YOLO opcional | **probado con vídeo sintético con verdad de terreno** (error medio 0,57 m); falta medirlo con partidos reales. Funciona en CPU |
 
 ### Activar `gamestate`
 
@@ -41,13 +41,42 @@ El vídeo se borra del servidor al acabar el procesamiento; solo se conserva `re
    (Python 3.9, PyTorch con CUDA).
 2. `export SN_GAMESTATE_DIR=/ruta/a/sn-gamestate` y arrancar `uvicorn` en ese mismo entorno.
 
-### Activar `topview`
+### Usar `topview` con un vídeo real
 
-```bash
-pip install ultralytics opencv-python scikit-learn
-export PITCH_CORNERS="120,80,3700,90,3720,2000,100,1990"   # esquinas del campo en píxeles
-export YOLO_WEIGHTS=yolov8m.pt                              # mejor, pesos ajustados a SoccerTrack
-```
+No necesita nada más que `requirements.txt` (OpenCV): ni GPU ni descargar modelos.
+
+1. **Requisitos del vídeo**: cámara **fija** durante todo el clip, **campo entero visible** y césped verde
+   que contraste con el entorno. Cuanto más alto y frontal el plano, mejor. 10–60 s bastan para probar.
+2. **Comprobar la calibración** (recomendado):
+
+   ```bash
+   python -m app.tools.calibrar mi_partido.mp4        # escribe calibracion.jpg
+   ```
+
+   A la izquierda se ve el campo detectado con sus 4 esquinas; a la derecha, la vista cenital: debe ser un
+   rectángulo con las líneas rectas. La herramienta imprime también la línea `PITCH_CORNERS=…` en píxeles.
+3. **Si el campo no se detecta bien** (césped seco, esquinas fuera de plano…), indica las esquinas a mano
+   antes de arrancar el servidor, en píxeles del vídeo original y en cualquier orden:
+
+   ```bash
+   export PITCH_CORNERS="120,80,3700,90,3720,2000,100,1990"      # PowerShell: $env:PITCH_CORNERS="..."
+   ```
+4. Arrancar el servidor, elegir el modo **Cámara fija** en la app y subir el vídeo.
+
+| Variable | Por defecto | Efecto |
+| --- | --- | --- |
+| `PITCH_CORNERS` | detección automática | 8 números `x1,y1,…,x4,y4`; esquinas del campo en píxeles |
+| `TOPVIEW_DETECTOR` | `auto` | `motion` (resta de fondo), `yolo` o `auto` (YOLO si está instalado, si no movimiento) |
+| `YOLO_WEIGHTS` | `yolov8n.pt` | Pesos de ultralytics |
+| `MOTION_THRESHOLD` | `32` | Sensibilidad (0‑255) de la detección por movimiento; bájalo si no detecta jugadores |
+| `MIN_TRACK_S` | `2.0` | Un track más corto que esto se descarta como ruido |
+
+**Detector YOLO (opcional)**: `pip install -r requirements-yolo.txt` (descarga PyTorch). Detecta también
+el balón (activa la posesión) y los jugadores que no se mueven. No se ha podido ejecutar en el entorno de
+desarrollo, por lo que es la parte menos probada.
+
+**Límites**: cámara en movimiento (se rechaza con un error claro), dos jugadores pegados que se funden en
+uno, árbitros y porteros que se reparten entre los dos equipos por su color, y sin balón no hay posesión.
 
 ## Formato del resultado
 
