@@ -71,7 +71,7 @@ class AnalysisApi(
     suspend fun health(baseUrl: String): Boolean = try {
         execute(Request.Builder().url("$baseUrl/api/health").build())
         true
-    } catch (_: AnalysisException) {
+    } catch (e: AnalysisException) {
         false
     }
 
@@ -99,20 +99,24 @@ class AnalysisApi(
         } catch (e: IllegalArgumentException) { // malformed URL
             throw AnalysisException.Network(e.message)
         }
-        response.use {
+        return response.use {
             val text = it.body?.string().orEmpty()
-            if (it.isSuccessful) return text
-            val detail = try {
-                JSONObject(text).optString("detail").ifBlank { null }
-            } catch (_: JSONException) {
-                null
-            }
-            throw when (it.code) {
-                413 -> AnalysisException.TooLarge
-                415 -> AnalysisException.UnsupportedFormat
-                404 -> AnalysisException.NotFound
-                else -> AnalysisException.Server(it.code, detail)
-            }
+            if (!it.isSuccessful) throw errorFor(it.code, text)
+            text
+        }
+    }
+
+    private fun errorFor(code: Int, body: String): AnalysisException {
+        val detail = try {
+            JSONObject(body).optString("detail").ifBlank { null }
+        } catch (e: JSONException) {
+            null
+        }
+        return when (code) {
+            413 -> AnalysisException.TooLarge
+            415 -> AnalysisException.UnsupportedFormat
+            404 -> AnalysisException.NotFound
+            else -> AnalysisException.Server(code, detail)
         }
     }
 

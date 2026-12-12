@@ -24,9 +24,9 @@ object ResultParser {
             pitchWidth = pitch.getDouble("width").toFloat(),
             durationS = root.getDouble("duration_s"),
             minimapFps = root.getDouble("minimap_fps").toFloat(),
-            teams = root.getJSONArray("teams").objects().map(::team),
-            players = root.getJSONArray("players").objects().map(::player),
-            frames = root.getJSONArray("frames").objects().map(::frame),
+            teams = root.getJSONArray("teams").objects().map { team(it) },
+            players = root.getJSONArray("players").objects().map { player(it) },
+            frames = root.getJSONArray("frames").objects().map { frame(it) },
         )
     }
 
