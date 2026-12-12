@@ -42,7 +42,7 @@ class AnalysisRepositoryImpl(
 
     override fun observe(id: String): Flow<AnalysisDetail?> =
         dao.observe(id)
-            .map { entity -> entity?.let(::toDetail) }
+            .map { entity -> entity?.let { toDetail(it) } }
             .flowOn(Dispatchers.Default) // parsing a ~100 KB document stays off the main thread
 
     override suspend fun submit(userId: String, videoUri: String, title: String, engine: Engine): String {
