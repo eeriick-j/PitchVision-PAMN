@@ -1,62 +1,99 @@
 # Pitch Vision
 
-Aplicación Android nativa de análisis de fútbol. Este repositorio contiene, por ahora, el
-**módulo de autenticación**: cuentas locales (registro e inicio de sesión) y acceso con
-**Google** y **Microsoft**.
+Aplicación Android nativa que analiza **vídeos de fútbol**: a partir de un vídeo obtiene un
+**minimapa** animado con la posición de los jugadores, **estadísticas** (distancia, velocidad,
+sprints, posesión, compacidad) y **mapas de calor**. Proyecto final de *Programación de
+Aplicaciones Móviles Nativas* (4.º Ingeniería Informática, ULPGC).
 
-Kotlin · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room · DataStore ·
-Coroutines y StateFlow.
+Los modelos de visión (SoccerNet y estilo SoccerTrack) se ejecutan en un **servicio Python**
+incluido en `backend/`; el móvil sube el vídeo, sigue el progreso y guarda el resultado para
+consultarlo sin conexión.
+
+## Autores
+
+Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para el reparto).
 
 ## Funcionalidad
 
-- Registro con nombre, correo y contraseña, con validación en vivo de cada campo.
-- Inicio de sesión con cuentas locales.
-- Inicio de sesión con Google (Credential Manager) y Microsoft (MSAL).
-- Las cuentas sociales se vinculan por correo verificado: si ya existe una cuenta local con
-  ese correo se reutiliza el mismo perfil y se conserva la contraseña local.
-- Sesión persistente entre arranques: solo se guarda el identificador de la cuenta.
-- Pantalla de cuenta con cierre de sesión, estados de carga, vacío y error, y adaptación a
-  móvil horizontal y pantallas grandes.
+- Cuentas locales (registro e inicio de sesión) y acceso con **Google** y **Microsoft**; sesión persistente.
+- **Historial** de análisis con estado (progreso, listo, error), borrado y consulta **sin conexión**.
+- **Nuevo análisis**: selector de vídeo del sistema (sin permisos), nombre y modo de análisis.
+- **Resultado** con cuatro pestañas: minimapa con reproducción, comparativa de equipos, ranking de jugadores y mapas de calor.
+- El análisis **continúa en segundo plano** y se reanuda al reabrir la app.
+- **Ajustes** para configurar y probar la dirección del servidor.
+
+| Modo | Entrada | Modelos |
+| --- | --- | --- |
+| Retransmisión (`gamestate`) | Vídeo de TV | SoccerNet **sn-gamestate**: YOLOv8, ReID, tracking, equipo y calibración de campo preentrenados |
+| Cenital (`topview`) | Vídeo de dron / ojo de pez | YOLO preentrenado + ByteTrack + homografía de 4 esquinas (estilo **SoccerTrack**) |
+| Demo (`demo`) | Cualquiera | Partido sintético, sin GPU (se marca como «Datos simulados») |
+
+## Capturas
+
+⚠ COMPLETAR: añade capturas reales en `docs/img/` (historial, nuevo análisis, minimapa, equipos, jugadores, calor).
+Ilustración del resultado (render del motor demo):
+
+![Minimapa](docs/img/minimapa.png)
+
+## Tecnologías
+
+Kotlin 2.2 · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room 2.8 (v2 con migración) ·
+DataStore · Corrutinas y Flow · OkHttp 4.12 · Credential Manager y MSAL (acceso social) ·
+Backend: Python · FastAPI · NumPy (opcional: PyTorch, ultralytics, OpenCV).
 
 ## Arquitectura
 
 ```
-ui (Compose) → viewmodel (StateFlow) → domain (AuthRepository, modelos, validación)
+ui (Compose) → viewmodel (StateFlow) → domain (modelos, AnalysisRepository, errores)
                                               ↑
-                                     data (AuthRepositoryImpl, Room, DataStore, OAuth)
+              data (Room · DataStore · OkHttp) ──HTTP/JSON──► backend (FastAPI + motores)
 ```
 
 ```
 app/src/main/java/com/example/pitchvision
-├── data
-│   ├── auth       AuthRepositoryImpl, PasswordHasher, SessionStore,
-│   │              GoogleAuthClient, MicrosoftAuthClient
-│   └── local      Room (entidad, DAO, base de datos, mappers)
-├── di             AppContainer (inyección manual)
-├── domain
-│   ├── auth       AuthRepository, AuthValidator, AuthException
-│   └── model      User, AuthProvider, SocialProfile
-├── navigation     PitchVisionNavHost
-├── ui             auth, home, components, theme, splash
-├── viewmodel      AuthViewModel
-└── MainActivity.kt, PitchVisionApplication.kt
+├── data       analysis/ auth/ local/ remote/
+├── di         AppContainer (inyección manual)
+├── domain     analysis/ auth/ model/
+├── navigation PitchVisionNavHost
+├── ui         account/ analysis/ auth/ components/ settings/ theme/
+└── viewmodel
+backend/       app/main.py · app/stats.py · app/engines/ · tests/
+docs/          memoria.md · Memoria_PitchVision.pdf · DEMO.md · PLANIFICACION.md
 ```
 
-## Requisitos
+Detalle y justificación en la memoria (`docs/Memoria_PitchVision.pdf`).
 
-- Android Studio (AGP 9.5, JDK del IDE).
+## Requisitos y versiones
+
+- Android Studio con AGP 9.5.3, Kotlin 2.2.10, Gradle Wrapper 9.7.1 (incluido), JDK del IDE.
 - Android SDK 37, `minSdk` 24.
-- Gradle Wrapper 9.7.1 (incluido en el repositorio).
+- Backend: Python 3.10 o superior.
 
-## Ejecución
+## Compilación y ejecución
+
+**1. Backend (modo demo, sin GPU):**
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest                                    # 12 tests
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+**2. App:**
 
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ```
 
-También se puede abrir el proyecto en Android Studio y ejecutar la configuración `app` sobre
-un emulador o dispositivo con Android 7.0 o superior.
+o abrir el proyecto en Android Studio y ejecutar `app` en un emulador/dispositivo con Android 7.0+.
+En el emulador el servidor es `http://10.0.2.2:8000` (valor por defecto); en un móvil físico, la IP
+del PC en la red local, configurada en **Ajustes**. Guía de demo y pruebas en [`docs/DEMO.md`](docs/DEMO.md).
+
+Para los motores reales (`gamestate`, `topview`) consulta [`backend/README.md`](backend/README.md).
+Su adaptador está escrito pero requiere GPU y no se ha podido validar en el entorno de desarrollo.
 
 ## Configuración de Google y Microsoft
 
@@ -101,28 +138,30 @@ error explicativo hasta que se configuren.
 La URI de redirección se inyecta en el manifiesto como `microsoftAuthScheme`, de modo que el
 esquema siempre coincide con el cliente configurado.
 
+## Servicios y recursos
+
+| Servicio / recurso | Uso | Configuración |
+| --- | --- | --- |
+| Servicio de análisis propio (`backend/`) | Procesar vídeos | URL en Ajustes de la app; sin credenciales |
+| Google Identity / Microsoft Entra | Acceso social | `local.properties` (no versionado) |
+| SoccerNet `sn-gamestate`, SoccerTrack, ultralytics YOLO | Modelos de los motores reales | Variables de entorno de `backend/README.md` |
+
+Ningún secreto se versiona. Los modelos y datasets tienen sus propias licencias (ultralytics: AGPL-3.0;
+los datos de SoccerNet y SoccerTrack, sus condiciones de uso). Los iconos son de Material Icons (Apache 2.0)
+y las ilustraciones de `docs/img` son propias.
+
 ## Cuentas locales y datos
 
-- Las cuentas se guardan en Room (`users`), un perfil por correo (`email` único).
-- Las contraseñas se almacenan como `PBKDF2-HMAC-SHA256` con sal aleatoria de 16 bytes y
-  120 000 iteraciones; nunca en texto plano.
-- La sesión se guarda en DataStore Preferences con el identificador del usuario.
-
-## Pantallas
-
-| Pantalla | Descripción |
-| --- | --- |
-| Splash | Comprobación de la sesión guardada. |
-| Acceso / Registro | Formulario validado, visibilidad de contraseña, botones sociales y aviso de privacidad. |
-| Cuenta | Perfil del usuario autenticado, proveedor de acceso y cierre de sesión. |
+- Room: `users` (un perfil por correo) y `analyses` (historial; el resultado completo como JSON).
+- Contraseñas con `PBKDF2-HMAC-SHA256`, sal aleatoria de 16 bytes y 120 000 iteraciones.
+- DataStore: identificador de sesión y dirección del servidor.
+- El vídeo no se conserva: el servidor lo borra al terminar y el móvil solo guarda el resultado.
 
 ## Pruebas
 
-`AuthValidatorTest` y `PasswordHasherTest` cubren la validación de formularios y el hash de
-contraseñas (incluida la verificación con valores corruptos):
-
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest      # validación, hash, parser JSON, URL del servidor
+cd backend && python -m pytest        # estadísticas y API (12 tests)
 ```
 
 ## Notas
