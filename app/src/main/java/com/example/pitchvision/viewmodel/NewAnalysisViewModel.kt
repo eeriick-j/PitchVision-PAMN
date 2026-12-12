@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 data class NewAnalysisUiState(
     val videoUri: String? = null,
     val title: String = "",
-    val engine: Engine = Engine.DEMO,
+    val engine: Engine = Engine.TOPVIEW,
     val uploading: Boolean = false,
     val error: AnalysisException? = null,
     val createdId: String? = null,

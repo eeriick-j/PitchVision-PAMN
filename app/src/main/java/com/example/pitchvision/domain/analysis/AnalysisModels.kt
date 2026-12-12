@@ -2,8 +2,8 @@ package com.example.pitchvision.domain.analysis
 
 /** Analysis mode, i.e. which server-side pipeline processes the video. */
 enum class Engine(val apiName: String) {
-    GAMESTATE("gamestate"), // SoccerNet game-state reconstruction, TV broadcast footage
-    TOPVIEW("topview"), // SoccerTrack-style top-view / drone footage
+    TOPVIEW("topview"), // fixed-camera footage (static drone, top view, fixed stand); runs on CPU
+    GAMESTATE("gamestate"), // SoccerNet game-state reconstruction, TV broadcast footage (needs GPU)
     DEMO("demo"), // synthetic data, no ML models needed
     ;
 

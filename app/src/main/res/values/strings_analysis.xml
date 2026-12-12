@@ -19,8 +19,8 @@
     <!-- Engines -->
     <string name="engine_gamestate">Retransmisión (SoccerNet)</string>
     <string name="engine_gamestate_desc">Vídeo de TV con cámara móvil. Detecta, sigue y proyecta a minimapa. Requiere servidor con GPU.</string>
-    <string name="engine_topview">Vista cenital (SoccerTrack)</string>
-    <string name="engine_topview_desc">Vídeo desde arriba (dron u ojo de pez). Requiere calibrar las esquinas del campo.</string>
+    <string name="engine_topview">Cámara fija (vídeo real)</string>
+    <string name="engine_topview_desc">Vídeo con la cámara quieta (dron estático, vista cenital o grada). Detecta el campo solo y funciona sin GPU.</string>
     <string name="engine_demo">Demo</string>
     <string name="engine_demo_desc">Datos simulados para probar la app sin GPU ni modelos.</string>
 
