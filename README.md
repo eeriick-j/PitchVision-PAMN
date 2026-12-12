@@ -17,17 +17,18 @@ Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para e
 
 - Cuentas locales (registro e inicio de sesión) y acceso con **Google** y **Microsoft**; sesión persistente.
 - **Historial** de análisis con estado (progreso, listo, error), borrado y consulta **sin conexión**.
-- **Nuevo análisis**: selector de vídeo del sistema (sin permisos), nombre y modo de análisis.
+- **Nuevo análisis**: selector de vídeo del sistema (sin permisos) y nombre. Un único tipo de análisis: vídeo de cámara fija con el campo entero visible (la pantalla explica cómo grabarlo).
 - **Resultado** con cuatro pestañas: minimapa con reproducción, comparativa de equipos, ranking de jugadores y mapas de calor.
 - El análisis **continúa en segundo plano** y se reanuda al reabrir la app.
 - **Ajustes** para configurar y probar la dirección del servidor.
 
-| Modo | Entrada | Modelos |
+| Uso | Entrada | Qué hace |
 | --- | --- | --- |
-| Retransmisión (`gamestate`) | Vídeo de TV | SoccerNet **sn-gamestate**: YOLOv8, ReID, tracking, equipo y calibración de campo preentrenados |
-| Cámara fija (`topview`) | Vídeo real con la cámara quieta (dron estático, cenital o grada) y el campo entero visible | **YOLOX-s preentrenado (COCO, ONNX)** detecta jugadores y balón; homografía de 4 esquinas al campo y seguimiento. **Funciona en CPU, sin PyTorch** |
-| Demo (`demo`) | Cualquiera | Partido sintético, sin GPU (se marca como «Datos simulados») |
+| **Análisis de vídeo** | Vídeo real con la cámara quieta (dron estático, cenital o grada) y el campo entero visible | El servidor detecta jugadores y balón con **YOLOX-s preentrenado (COCO, ONNX)**, los proyecta al campo con una homografía de 4 esquinas y los sigue. **Funciona en CPU, sin PyTorch** |
+| **Ver un ejemplo** | Ninguna | Botón «¿No tienes un vídeo? Ver un ejemplo» en *Nuevo análisis*: abre un resultado ya calculado e incluido en la app (datos simulados, se marca como tal). No necesita servidor ni internet |
 
+El backend conserva además un adaptador experimental `gamestate` (retransmisión de TV con SoccerNet, requiere GPU) y un
+motor `demo` que usan las pruebas; la app no los ofrece.
 ## Capturas
 
 ⚠ COMPLETAR: añade capturas reales en `docs/img/` (historial, nuevo análisis, minimapa, equipos, jugadores, calor).
@@ -71,7 +72,7 @@ Detalle y justificación en la memoria (`docs/Memoria_PitchVision.pdf`).
 
 ## Compilación y ejecución
 
-**1. Backend (modos `topview` y `demo`, sin GPU):**
+**1. Backend (sin GPU):**
 
 ```bash
 cd backend
@@ -95,7 +96,7 @@ del PC en la red local, configurada en **Ajustes**. Guía de demo y pruebas en [
 
 En Windows basta con hacer doble clic en `backend/iniciar_backend.bat` (crea el entorno e instala lo necesario).
 
-**Analizar un vídeo real** (modo «Cámara fija»): el vídeo debe tener la cámara quieta y el campo completo visible.
+**Analizar un vídeo real:** el vídeo debe tener la cámara quieta y el campo completo visible.
 Antes de subirlo puedes comprobar que el campo se calibra bien:
 
 ```bash

@@ -48,7 +48,7 @@ Programación de Aplicaciones Móviles Nativas · Trabajo final · 4.º Ingenier
 | Id | Requisito | Verificación |
 | --- | --- | --- |
 | RF1 | El usuario puede crear una cuenta, iniciar sesión (local, Google, Microsoft) y cerrar sesión; la sesión persiste. | Manual A1, A10; tests de validación y hash |
-| RF2 | El usuario puede elegir un vídeo del dispositivo y un modo de análisis (retransmisión, cenital, demo). | Manual A3 |
+| RF2 | El usuario puede elegir un vídeo del dispositivo y analizarlo (cámara fija con el campo entero visible), o abrir un resultado de ejemplo incluido en la app sin vídeo ni servidor. | Manual A3 |
 | RF3 | La app sube el vídeo al servidor y muestra el progreso del procesamiento. | Manual A3; API B1 |
 | RF4 | El procesamiento continúa aunque se salga de la pantalla o se cierre la app, y se reanuda al volver. | Manual A4 |
 | RF5 | El resultado muestra un minimapa con reproducción (play/pausa/deslizador). | Manual A3 |
@@ -90,7 +90,7 @@ Splash ─► Auth ──(sesión)──► Historial ──► Nuevo análisis 
 | --- | --- |
 | Acceso / Registro | Formularios con validación en vivo y botones de Google y Microsoft. |
 | Historial | Lista de análisis con fecha, modo y estado (barra de progreso, «Listo» o error). Botón flotante «Nuevo análisis». Estado vacío y de carga. |
-| Nuevo análisis | Selector de vídeo (selector de fotos del sistema, sin permisos), nombre editable, tres modos como tarjetas con descripción, botón con indicador de subida y errores en línea. |
+| Nuevo análisis | Selector de vídeo (selector de fotos del sistema, sin permisos), nombre editable, consejos para grabar el vídeo (cámara quieta, campo entero visible, buena resolución), botón con indicador de subida, errores en línea y el enlace «¿No tienes un vídeo? Ver un ejemplo». Se eliminó el selector de modos: elegir un motor es una decisión técnica que el usuario no debe tomar. |
 | Resultado | Cuatro pestañas: **Minimapa** (campo a escala, reproducción), **Equipos** (barras comparativas), **Jugadores** (ordenables; al pulsar, mapa de calor del jugador) y **Calor** (por equipo). Insignia «Datos simulados» en modo demo. |
 | Ajustes | Dirección del servidor, «Probar conexión» y «Guardar». |
 | Cuenta | Perfil, método de acceso y cierre de sesión con confirmación. |
@@ -226,7 +226,7 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 | `backend/tests/test_topview.py` | 5: sobre un vídeo `.mp4` sintético de 16 jugadores con perspectiva y ruido, y un detector que «ve» la verdad de terreno con ruido y pérdidas (sin descargar el modelo): recall ≥ 95 %, error medio < 1 m, equipos correctos y orientados; esquinas manuales; cámara en movimiento rechazada; vídeo sin campo; archivo corrupto | ídem | superados |
 | `backend/tests/test_detector.py` | 7: rejilla de salida de YOLOX, verificación de la descarga del modelo (error legible, huella SHA-256), zoom automático, rechazo de jugadores demasiado pequeños y, si el modelo está descargado, ejecución real sobre un campo vacío | ídem | superados |
 | `backend/tests/test_api_real.py` | 2: subida de un `.mp4` por la API con el motor `topview` hasta el JSON final (sin posesión inventada, vídeo borrado, coordenadas dentro del campo); error legible con un vídeo inservible | ídem | superados |
-| `ResultParserTest` (app) | 3: equipos/jugadores/cuadros, `null` en posesión y balón, JSON mal formado | `./gradlew :app:testDebugUnitTest` | ⚠ COMPLETAR (ejecutar y anotar) |
+| `ResultParserTest` (app) | 4: equipos/jugadores/cuadros, `null` en posesión y balón, JSON mal formado y validez del resultado de ejemplo incluido en la app | `./gradlew :app:testDebugUnitTest` | ⚠ COMPLETAR (ejecutar y anotar) |
 | `ServerUrlTest` (app) | 2: direcciones válidas e inválidas | ídem | ⚠ COMPLETAR |
 | `AuthValidatorTest`, `PasswordHasherTest` (previos) | validación y hash | ídem | ⚠ COMPLETAR |
 
@@ -243,7 +243,8 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 | B7 | — | Estadísticas con trayectorias sintéticas | Distancia 40 m a 4 m/s; 1 sprint a 8 m/s; salto de 90 m ignorado | Correcto |
 | A1 | App recién instalada | Registrarse, cerrar y reabrir | Entra directamente al historial | ⚠ COMPLETAR |
 | A2 | Servidor apagado | Enviar un vídeo | Mensaje «No se pudo conectar…», sin cierre; botón vuelve a estar activo | ⚠ COMPLETAR |
-| A3 | Servidor demo | Elegir vídeo, modo Demo, Analizar | Pantalla de resultado con progreso; después minimapa, equipos, jugadores y calor | ⚠ COMPLETAR |
+| A3 | Servidor con el modelo descargado | Elegir un vídeo de cámara fija, Analizar | Pantalla de resultado con progreso; después minimapa, equipos, jugadores y calor | ⚠ COMPLETAR |
+| A3b | Sin servidor | «Ver un ejemplo» | Se abre al instante un resultado completo marcado como «Datos simulados» | ⚠ COMPLETAR |
 | A4 | Análisis en curso | Cerrar la app del todo y reabrirla | El análisis aparece y termina | ⚠ COMPLETAR |
 | A5 | Análisis terminado | Activar modo avión y abrirlo | Se muestra completo | ⚠ COMPLETAR |
 | A6 | — | Enviar un archivo con extensión no admitida | Mensaje de formato no admitido | ⚠ COMPLETAR |
