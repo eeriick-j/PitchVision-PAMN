@@ -182,7 +182,8 @@ private fun HomeTopBar(user: User) {
 @Composable
 private fun AccountCard(user: User) {
     val createdAt = remember(user.createdAt) {
-        DateFormat.getDateInstance(DateFormat.LONG, Locale.getDefault())
+        // The app ships Spanish copy only, so dates use the same language.
+        DateFormat.getDateInstance(DateFormat.LONG, Locale.forLanguageTag("es-ES"))
             .format(Date(user.createdAt))
     }
 
