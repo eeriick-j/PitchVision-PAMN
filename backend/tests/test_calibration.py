@@ -47,3 +47,13 @@ def test_detects_pitch_corners_on_a_clean_background():
 def test_no_pitch_is_a_clear_error():
     with pytest.raises(EngineError, match="PITCH_CORNERS"):
         detect_pitch_corners(np.full((540, 960, 3), 90, np.uint8))
+
+
+def test_calibration_tool_writes_a_check_image(tmp_path, capsys):
+    from app.tools.calibrar import main
+    from .synth_video import make_match_video
+    video, out = tmp_path / "v.mp4", tmp_path / "c.jpg"
+    make_match_video(video, seconds=4)
+    assert main(["calibrar", str(video), str(out)]) == 0
+    assert out.stat().st_size > 1000 and "PITCH_CORNERS=" in capsys.readouterr().out
+    assert main(["calibrar", str(tmp_path / "no_existe.mp4"), str(out)]) == 1
