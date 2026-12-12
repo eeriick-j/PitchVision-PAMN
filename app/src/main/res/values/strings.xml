@@ -1,3 +1,71 @@
 <resources>
     <string name="app_name">Pitch Vision</string>
+
+    <!-- Brand -->
+    <string name="brand_tagline">Analiza cada partido con perspectiva.</string>
+    <string name="brand_mark_description">Logotipo de Pitch Vision</string>
+
+    <!-- Authentication -->
+    <string name="auth_login_title">Bienvenido de nuevo</string>
+    <string name="auth_login_subtitle">Inicia sesión para volver a tus análisis.</string>
+    <string name="auth_register_title">Crea tu cuenta</string>
+    <string name="auth_register_subtitle">Empieza a construir tu historial de partidos.</string>
+    <string name="auth_name_label">Nombre</string>
+    <string name="auth_email_label">Correo electrónico</string>
+    <string name="auth_password_label">Contraseña</string>
+    <string name="auth_confirm_password_label">Repite la contraseña</string>
+    <string name="auth_password_hint">Mínimo 8 caracteres, con letras y números.</string>
+    <string name="auth_show_password">Mostrar contraseña</string>
+    <string name="auth_hide_password">Ocultar contraseña</string>
+    <string name="auth_submit_login">Iniciar sesión</string>
+    <string name="auth_submit_register">Crear cuenta</string>
+    <string name="auth_submitting">Un momento…</string>
+    <string name="auth_social_divider">o continúa con</string>
+    <string name="auth_google">Google</string>
+    <string name="auth_microsoft">Microsoft</string>
+    <string name="auth_switch_to_register">¿No tienes cuenta?</string>
+    <string name="auth_switch_to_register_action">Regístrate</string>
+    <string name="auth_switch_to_login">¿Ya tienes cuenta?</string>
+    <string name="auth_switch_to_login_action">Inicia sesión</string>
+    <string name="auth_privacy_note">Tu cuenta y tus datos se guardan en este dispositivo.</string>
+    <string name="auth_dismiss_error">Cerrar el aviso</string>
+
+    <!-- Validation and errors -->
+    <string name="error_name_too_short">Escribe al menos 2 caracteres.</string>
+    <string name="error_invalid_email">Introduce un correo válido.</string>
+    <string name="error_password_too_short">La contraseña debe tener al menos 8 caracteres.</string>
+    <string name="error_password_too_weak">Combina letras y números.</string>
+    <string name="error_password_mismatch">Las contraseñas no coinciden.</string>
+    <string name="error_invalid_credentials">Correo o contraseña incorrectos.</string>
+    <string name="error_email_registered">Ya existe una cuenta con este correo. Inicia sesión.</string>
+    <string name="error_generic">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="error_provider_not_configured">El acceso con %1$s no está disponible en esta compilación.</string>
+    <string name="error_provider_not_configured_hint">Configura %1$s en local.properties.</string>
+    <string name="error_no_account">No hay ninguna cuenta de %1$s disponible en el dispositivo.</string>
+    <string name="error_social_sign_in">No se pudo completar el acceso con %1$s. Inténtalo de nuevo.</string>
+
+    <!-- Providers -->
+    <string name="provider_local">Cuenta local</string>
+    <string name="provider_google">Google</string>
+    <string name="provider_microsoft">Microsoft</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hola, %1$s</string>
+    <string name="home_subtitle">Tu espacio de análisis de partidos.</string>
+    <string name="home_account_title">Tu cuenta</string>
+    <string name="home_account_method">Método de acceso</string>
+    <string name="home_account_created">Cuenta creada</string>
+    <string name="home_session_active">Sesión iniciada</string>
+    <string name="home_empty_title">Aún no hay partidos</string>
+    <string name="home_empty_body">El módulo de análisis llega en la siguiente iteración. Tu cuenta ya está lista para empezar.</string>
+    <string name="home_coming_soon">Próximamente</string>
+    <string name="home_sign_out">Cerrar sesión</string>
+    <string name="home_sign_out_description">Cerrar la sesión actual</string>
+    <string name="home_sign_out_title">¿Cerrar sesión?</string>
+    <string name="home_sign_out_body">Tendrás que iniciar sesión de nuevo para acceder a tus análisis.</string>
+    <string name="home_avatar_description">Avatar de %1$s</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="splash_loading">Preparando tu sesión…</string>
 </resources>
