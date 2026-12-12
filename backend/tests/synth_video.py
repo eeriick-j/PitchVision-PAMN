@@ -88,3 +88,31 @@ def make_match_video(path, seconds: float = 12.0, fps: int = 25, seed: int = 1, 
         truth.append(gt)
     writer.release()
     return {"fps": fps, "frames": truth}
+
+
+class GroundTruthDetector:
+    """Detector falso para los tests: «ve» a los jugadores sintéticos en su posición real.
+
+    Añade ruido de caja (σ = 0,15 m) y pierde el 5 % de las detecciones, como un modelo real,
+    para probar el seguimiento y el reparto de equipos sin descargar ni ejecutar el modelo.
+    """
+
+    def __init__(self, truth, geometry, seed: int = 7) -> None:
+        from app.engines import topview
+        self.truth, self.geo, self.k = truth, geometry, 0
+        self.step = max(1, round(truth["fps"] / topview.SAMPLE_FPS))  # mismo muestreo que el motor
+        self.rng = np.random.default_rng(seed)
+
+    def detect(self, frame):
+        from app.engines.detectors import Detections, Person
+        idx = min(self.k * self.step, len(self.truth["frames"]) - 1)
+        self.k += 1
+        people = []
+        for team, x, y in self.truth["frames"][idx]:
+            if self.rng.random() < 0.05:
+                continue
+            fx, fy = self.geo.to_pixel(x + self.rng.normal(0, 0.15), y + self.rng.normal(0, 0.15))
+            s = self.geo.pixels_per_meter(fx, fy)
+            w, h = 0.55 * s, 1.75 * s * 1.4
+            people.append(Person((fx - w / 2, fy - h, fx + w / 2, fy), RED if team == 0 else BLUE))
+        return Detections(people)

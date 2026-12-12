@@ -4,21 +4,22 @@ import json
 import pytest
 
 from app import main
+from app.engines import topview
 
 from .conftest import wait_done
-from .synth_video import make_match_video
+from .synth_video import GroundTruthDetector, make_match_video
 
 
 @pytest.fixture()
 def video(tmp_path_factory):
     path = tmp_path_factory.mktemp("up") / "partido.mp4"
-    make_match_video(path, seconds=10)
-    return path
+    return path, make_match_video(path, seconds=10)
 
 
 def test_real_video_through_the_api(client, video, monkeypatch):
-    monkeypatch.setenv("TOPVIEW_DETECTOR", "motion")
+    video, truth = video
     monkeypatch.delenv("PITCH_CORNERS", raising=False)
+    monkeypatch.setattr(topview, "_make_detector", lambda bg, geo, roi=None: GroundTruthDetector(truth, geo))  # sin descargar el modelo
     with video.open("rb") as fh:
         r = client.post("/api/analyses", files={"video": ("partido.mp4", fh, "video/mp4")}, data={"engine": "topview"})
     assert r.status_code == 202

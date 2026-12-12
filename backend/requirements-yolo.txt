@@ -1,4 +1,0 @@
-# Detector YOLO opcional para el motor topview (mejor con jugadores quietos o cámara oblicua).
-# Descarga PyTorch (~200 MB en CPU). Pesos por defecto: yolov8n.pt, se bajan solos la primera vez.
--r requirements.txt
-ultralytics>=8.3

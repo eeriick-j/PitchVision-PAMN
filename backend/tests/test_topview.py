@@ -4,21 +4,23 @@ import cv2
 import numpy as np
 import pytest
 
+from app.engines import topview
 from app.engines.base import EngineError
 from app.engines.topview import TopViewEngine
-from .synth_video import CORNERS_PX, make_match_video
-
-
-@pytest.fixture(autouse=True)
-def motion_only(monkeypatch):
-    monkeypatch.setenv("TOPVIEW_DETECTOR", "motion")  # sin modelos ni red
-    monkeypatch.delenv("PITCH_CORNERS", raising=False)
+from .synth_video import CORNERS_PX, GroundTruthDetector, make_match_video
 
 
 @pytest.fixture(scope="module")
 def match(tmp_path_factory):
     path = tmp_path_factory.mktemp("vid") / "match.mp4"
     return path, make_match_video(path, seconds=12)
+
+
+@pytest.fixture(autouse=True)
+def fake_model(monkeypatch, match):
+    """Sustituye el modelo por un detector con la verdad de terreno (sin red ni descarga)."""
+    monkeypatch.delenv("PITCH_CORNERS", raising=False)
+    monkeypatch.setattr(topview, "_make_detector", lambda bg, geo, roi=None: GroundTruthDetector(match[1], geo))
 
 
 def _score(tracks, truth):
