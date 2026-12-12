@@ -37,6 +37,7 @@ class AppContainer(context: Context) {
         api = analysisApi,
         settings = settingsStore,
         scope = appScope,
+        sampleJson = { context.assets.open("sample_analysis.json").bufferedReader().use { it.readText() } },
     )
 
     val googleAuthClient = GoogleAuthClient(context)

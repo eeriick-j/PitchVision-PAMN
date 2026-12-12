@@ -6,21 +6,12 @@ import com.example.pitchvision.R
 import com.example.pitchvision.domain.analysis.AnalysisException
 import com.example.pitchvision.domain.analysis.Engine
 
+/** Short label shown next to an analysis: a real video or the bundled example. */
 @Composable
 fun Engine.title(): String = stringResource(
     when (this) {
-        Engine.GAMESTATE -> R.string.engine_gamestate
         Engine.TOPVIEW -> R.string.engine_topview
         Engine.DEMO -> R.string.engine_demo
-    },
-)
-
-@Composable
-fun Engine.description(): String = stringResource(
-    when (this) {
-        Engine.GAMESTATE -> R.string.engine_gamestate_desc
-        Engine.TOPVIEW -> R.string.engine_topview_desc
-        Engine.DEMO -> R.string.engine_demo_desc
     },
 )
 

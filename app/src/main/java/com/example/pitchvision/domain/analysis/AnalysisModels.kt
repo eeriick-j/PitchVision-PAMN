@@ -1,14 +1,13 @@
 package com.example.pitchvision.domain.analysis
 
-/** Analysis mode, i.e. which server-side pipeline processes the video. */
+/** Where an analysis came from: a real video processed by the server, or the bundled example. */
 enum class Engine(val apiName: String) {
-    TOPVIEW("topview"), // fixed-camera footage (static drone, top view, fixed stand); runs on CPU
-    GAMESTATE("gamestate"), // SoccerNet game-state reconstruction, TV broadcast footage (needs GPU)
-    DEMO("demo"), // synthetic data, no ML models needed
+    TOPVIEW("topview"), // wide fixed-camera footage analysed by the server with a pretrained detector
+    DEMO("demo"), // the bundled example result (simulated data, no server involved)
     ;
 
     companion object {
-        fun fromApi(name: String): Engine = entries.firstOrNull { it.apiName == name } ?: DEMO
+        fun fromApi(name: String): Engine = entries.firstOrNull { it.apiName == name } ?: TOPVIEW
     }
 }
 

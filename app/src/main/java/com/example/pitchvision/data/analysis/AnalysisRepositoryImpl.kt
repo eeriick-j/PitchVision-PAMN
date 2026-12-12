@@ -12,6 +12,7 @@ import com.example.pitchvision.domain.analysis.AnalysisRepository
 import com.example.pitchvision.domain.analysis.AnalysisStatus
 import com.example.pitchvision.domain.analysis.AnalysisSummary
 import com.example.pitchvision.domain.analysis.Engine
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONException
 
 /**
@@ -33,6 +35,8 @@ class AnalysisRepositoryImpl(
     private val api: AnalysisApi,
     private val settings: SettingsStore,
     private val scope: CoroutineScope,
+    /** Reads the bundled example result; injected so the repository stays free of Android assets. */
+    private val sampleJson: () -> String = { error("No hay resultado de ejemplo") },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : AnalysisRepository {
     private val tracking: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -62,6 +66,25 @@ class AnalysisRepositoryImpl(
             ),
         )
         track(id)
+        return id
+    }
+
+    override suspend fun addSample(userId: String, title: String): String {
+        val json = withContext(Dispatchers.IO) { sampleJson() }
+        val id = "ejemplo-" + UUID.randomUUID().toString().take(8)
+        dao.insert(
+            AnalysisEntity(
+                id = id,
+                userId = userId,
+                title = title,
+                createdAt = clock(),
+                engine = Engine.DEMO.apiName,
+                status = AnalysisStatus.DONE.name,
+                progress = 1f,
+                error = null,
+                resultJson = json,
+            ),
+        )
         return id
     }
 

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.pitchvision.domain.analysis.AnalysisException
 import com.example.pitchvision.domain.analysis.AnalysisRepository
 import com.example.pitchvision.domain.analysis.Engine
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,6 @@ import kotlinx.coroutines.launch
 data class NewAnalysisUiState(
     val videoUri: String? = null,
     val title: String = "",
-    val engine: Engine = Engine.TOPVIEW,
     val uploading: Boolean = false,
     val error: AnalysisException? = null,
     val createdId: String? = null,
@@ -44,8 +44,6 @@ class NewAnalysisViewModel(
 
     fun onTitleChange(title: String) = _state.update { it.copy(title = title.take(60)) }
 
-    fun onEngineChange(engine: Engine) = _state.update { it.copy(engine = engine) }
-
     fun submit() {
         val current = _state.value
         val uri = current.videoUri
@@ -53,7 +51,7 @@ class NewAnalysisViewModel(
         _state.update { it.copy(uploading = true, error = null) }
         viewModelScope.launch {
             try {
-                val id = repository.submit(userId, uri, current.title.trim(), current.engine)
+                val id = repository.submit(userId, uri, current.title.trim(), Engine.TOPVIEW)
                 _state.update { it.copy(uploading = false, createdId = id) }
             } catch (e: AnalysisException) {
                 _state.update { it.copy(uploading = false, error = e) }
@@ -61,7 +59,23 @@ class NewAnalysisViewModel(
         }
     }
 
+    /** Opens the bundled example: lets anyone see a finished analysis without a video or a server. */
+    fun openSample() {
+        if (_state.value.uploading) return
+        _state.update { it.copy(uploading = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val id = repository.addSample(userId, SAMPLE_TITLE)
+                _state.update { it.copy(uploading = false, createdId = id) }
+            } catch (e: IOException) {
+                _state.update { it.copy(uploading = false, error = AnalysisException.InvalidResponse(e.message)) }
+            }
+        }
+    }
+
     companion object {
+        private const val SAMPLE_TITLE = "Ejemplo (datos simulados)"
+
         fun factory(repository: AnalysisRepository, userId: String): ViewModelProvider.Factory =
             viewModelFactory { initializer { NewAnalysisViewModel(repository, userId) } }
     }

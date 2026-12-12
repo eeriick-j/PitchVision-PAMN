@@ -4,7 +4,7 @@
     <string name="list_title">Tus análisis</string>
     <string name="list_subtitle">Sube un partido y obtén su minimapa y estadísticas.</string>
     <string name="list_empty_title">Aún no hay análisis</string>
-    <string name="list_empty_body">Sube un vídeo de fútbol y obtendrás el minimapa, las estadísticas y los mapas de calor.</string>
+    <string name="list_empty_body">Sube un vídeo de fútbol y obtendrás el minimapa, las estadísticas y los mapas de calor. Si quieres ver cómo queda, abre un ejemplo desde «Nuevo análisis».</string>
     <string name="list_new">Nuevo análisis</string>
     <string name="list_settings">Ajustes del servidor</string>
     <string name="list_account">Tu cuenta</string>
@@ -17,12 +17,8 @@
     <string name="action_back">Volver</string>
 
     <!-- Engines -->
-    <string name="engine_gamestate">Retransmisión (SoccerNet)</string>
-    <string name="engine_gamestate_desc">Vídeo de TV con cámara móvil. Detecta, sigue y proyecta a minimapa. Requiere servidor con GPU.</string>
-    <string name="engine_topview">Cámara fija (vídeo real)</string>
-    <string name="engine_topview_desc">Vídeo con la cámara quieta y el campo entero visible (dron estático, vista cenital o grada). Detecta con un modelo preentrenado (YOLOX) y funciona sin GPU.</string>
-    <string name="engine_demo">Demo</string>
-    <string name="engine_demo_desc">Datos simulados para probar la app sin GPU ni modelos.</string>
+    <string name="engine_topview">Cámara fija</string>
+    <string name="engine_demo">Ejemplo</string>
 
     <!-- New analysis -->
     <string name="new_title">Nuevo análisis</string>
@@ -30,7 +26,9 @@
     <string name="new_change_video">Cambiar vídeo</string>
     <string name="new_no_video">Ningún vídeo seleccionado</string>
     <string name="new_name_label">Nombre del análisis</string>
-    <string name="new_mode">Modo de análisis</string>
+    <string name="new_tips_title">Cómo grabar el vídeo</string>
+    <string name="new_tips_body">Cámara quieta (dron estático, trípode o grada) y el campo entero a la vista. Cuanto más resolución, mejor: los jugadores deben verse con claridad, no como puntos. El análisis puede tardar unos minutos.</string>
+    <string name="new_sample">¿No tienes un vídeo? Ver un ejemplo</string>
     <string name="new_submit">Analizar</string>
     <string name="new_uploading">Subiendo vídeo…</string>
     <string name="new_hint">El vídeo se envía a tu servidor, se procesa y se borra; en el móvil solo se guarda el resultado.</string>
