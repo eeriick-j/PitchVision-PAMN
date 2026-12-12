@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Analysis history -->
+    <string name="list_title">Tus análisis</string>
+    <string name="list_subtitle">Sube un partido y obtén su minimapa y estadísticas.</string>
+    <string name="list_empty_title">Aún no hay análisis</string>
+    <string name="list_empty_body">Sube un vídeo de fútbol y obtendrás el minimapa, las estadísticas y los mapas de calor.</string>
+    <string name="list_new">Nuevo análisis</string>
+    <string name="list_settings">Ajustes del servidor</string>
+    <string name="list_account">Tu cuenta</string>
+    <string name="status_done">Listo</string>
+    <string name="status_processing">Procesando %1$d %%</string>
+    <string name="status_failed">Fallido</string>
+    <string name="delete_title">¿Eliminar análisis?</string>
+    <string name="delete_body">Se borrará solo de este dispositivo.</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_back">Volver</string>
+
+    <!-- Engines -->
+    <string name="engine_gamestate">Retransmisión (SoccerNet)</string>
+    <string name="engine_gamestate_desc">Vídeo de TV con cámara móvil. Detecta, sigue y proyecta a minimapa. Requiere servidor con GPU.</string>
+    <string name="engine_topview">Vista cenital (SoccerTrack)</string>
+    <string name="engine_topview_desc">Vídeo desde arriba (dron u ojo de pez). Requiere calibrar las esquinas del campo.</string>
+    <string name="engine_demo">Demo</string>
+    <string name="engine_demo_desc">Datos simulados para probar la app sin GPU ni modelos.</string>
+
+    <!-- New analysis -->
+    <string name="new_title">Nuevo análisis</string>
+    <string name="new_pick_video">Elegir vídeo</string>
+    <string name="new_change_video">Cambiar vídeo</string>
+    <string name="new_no_video">Ningún vídeo seleccionado</string>
+    <string name="new_name_label">Nombre del análisis</string>
+    <string name="new_mode">Modo de análisis</string>
+    <string name="new_submit">Analizar</string>
+    <string name="new_uploading">Subiendo vídeo…</string>
+    <string name="new_hint">El vídeo se envía a tu servidor, se procesa y se borra; en el móvil solo se guarda el resultado.</string>
+
+    <!-- Errors -->
+    <string name="err_network">No se pudo conectar con el servidor. Revisa la dirección en Ajustes y que esté en marcha.</string>
+    <string name="err_format">Formato no admitido. Usa MP4, MOV, MKV, AVI o WEBM.</string>
+    <string name="err_too_large">El vídeo es demasiado grande para el servidor.</string>
+    <string name="err_server">El servidor rechazó la petición (%1$d).</string>
+    <string name="err_invalid_response">Respuesta inesperada del servidor.</string>
+    <string name="err_not_found">El servidor no encontró el análisis.</string>
+
+    <!-- Result -->
+    <string name="result_title">Resultado</string>
+    <string name="result_tab_minimap">Minimapa</string>
+    <string name="result_tab_teams">Equipos</string>
+    <string name="result_tab_players">Jugadores</string>
+    <string name="result_tab_heat">Calor</string>
+    <string name="result_simulated">Datos simulados</string>
+    <string name="result_processing">Procesando el vídeo…</string>
+    <string name="result_processing_hint">Puedes salir de esta pantalla: el análisis continúa y aparecerá en tu historial.</string>
+    <string name="result_not_found">Este análisis ya no existe.</string>
+    <string name="result_failed_title">El análisis ha fallado</string>
+    <string name="minimap_play">Reproducir</string>
+    <string name="minimap_pause">Pausar</string>
+    <string name="minimap_empty">No se detectaron jugadores en el vídeo.</string>
+    <string name="minimap_description">Minimapa del campo con la posición de los jugadores</string>
+    <string name="heatmap_description">Mapa de calor sobre el campo</string>
+    <string name="stat_distance">Distancia recorrida</string>
+    <string name="stat_possession">Posesión</string>
+    <string name="stat_width">Anchura media del bloque</string>
+    <string name="stat_length">Longitud media del bloque</string>
+    <string name="stat_avg_speed">Vel. media</string>
+    <string name="stat_max_speed">Vel. máx.</string>
+    <string name="stat_sprints">Sprints</string>
+    <string name="stat_no_ball">Posesión no disponible: este motor no detecta el balón.</string>
+    <string name="players_sort">Ordenar por</string>
+    <string name="sort_distance">Distancia</string>
+    <string name="sort_speed">Velocidad</string>
+    <string name="sort_sprints">Sprints</string>
+    <string name="player_label">Jugador %1$d</string>
+    <string name="heat_caption">Las zonas más intensas indican dónde pasó más tiempo.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_server">Dirección del servidor</string>
+    <string name="settings_server_hint">Emulador: http://10.0.2.2:8000. Móvil físico: la IP de tu PC en la red local.</string>
+    <string name="settings_invalid">Introduce una dirección http:// o https:// válida.</string>
+    <string name="settings_test">Probar conexión</string>
+    <string name="settings_save">Guardar</string>
+    <string name="settings_testing">Comprobando…</string>
+    <string name="settings_ok">Conexión correcta.</string>
+    <string name="settings_fail">El servidor no responde.</string>
+    <string name="settings_saved">Guardado.</string>
+</resources>
