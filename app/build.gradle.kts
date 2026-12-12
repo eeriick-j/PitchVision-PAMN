@@ -80,8 +80,11 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
     implementation(libs.msal)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
+    // android.jar only has stubs of org.json; unit tests need the real implementation.
+    testImplementation(libs.org.json)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
