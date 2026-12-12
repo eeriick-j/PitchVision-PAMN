@@ -1,4 +1,4 @@
-package com.example.pitchvision.ui.home
+package com.example.pitchvision.ui.account
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,14 +21,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -62,9 +63,10 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HomeScreen(
+fun AccountScreen(
     user: User,
     onSignOut: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showSignOutDialog by rememberSaveable { mutableStateOf(false) }
@@ -85,7 +87,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .widthIn(max = 720.dp),
             ) {
-                HomeTopBar(user = user)
+                AccountTopBar(user = user, onBack = onBack)
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
@@ -102,8 +104,6 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
                 AccountCard(user = user)
-                Spacer(modifier = Modifier.height(16.dp))
-                EmptyStateCard()
                 Spacer(modifier = Modifier.height(24.dp))
 
                 OutlinedButton(
@@ -157,11 +157,17 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeTopBar(user: User) {
+private fun AccountTopBar(user: User, onBack: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+            )
+        }
         PitchVisionMark(size = 38.dp)
         Spacer(modifier = Modifier.width(10.dp))
         Text(
@@ -293,73 +299,11 @@ private fun InfoRow(
     }
 }
 
-@Composable
-private fun EmptyStateCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-        ),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.SportsSoccer,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.home_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.home_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Text(
-                    text = stringResource(R.string.home_coming_soon),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-        }
-    }
-}
-
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun HomePreview() {
+private fun AccountPreview() {
     PitchVisionTheme(darkTheme = true) {
-        HomeScreen(
+        AccountScreen(
             user = User(
                 id = "preview",
                 displayName = "Erick Santana",
@@ -369,6 +313,7 @@ private fun HomePreview() {
                 createdAt = 1_700_000_000_000,
             ),
             onSignOut = {},
+            onBack = {},
         )
     }
 }

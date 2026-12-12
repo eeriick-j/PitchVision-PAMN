@@ -28,6 +28,7 @@ fun PitchVisionRoot(container: AppContainer) {
     } else {
         PitchVisionNavHost(
             authViewModel = authViewModel,
+            container = container,
             isSignedIn = session is SessionState.SignedIn,
         )
     }
