@@ -7,8 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.pitchvision.data.auth.GoogleAuthClient
-import com.example.pitchvision.data.auth.MicrosoftAuthClient
+import com.example.pitchvision.data.auth.SocialSignInClient
 import com.example.pitchvision.domain.auth.AuthException
 import com.example.pitchvision.domain.auth.AuthFieldErrors
 import com.example.pitchvision.domain.auth.AuthRepository
@@ -63,8 +62,8 @@ data class AuthUiState(
 
 class AuthViewModel(
     private val authRepository: AuthRepository,
-    private val googleAuthClient: GoogleAuthClient,
-    private val microsoftAuthClient: MicrosoftAuthClient,
+    private val googleAuthClient: SocialSignInClient,
+    private val microsoftAuthClient: SocialSignInClient,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -266,8 +265,8 @@ class AuthViewModel(
 
         fun factory(
             authRepository: AuthRepository,
-            googleAuthClient: GoogleAuthClient,
-            microsoftAuthClient: MicrosoftAuthClient,
+            googleAuthClient: SocialSignInClient,
+            microsoftAuthClient: SocialSignInClient,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 AuthViewModel(

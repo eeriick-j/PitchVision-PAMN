@@ -25,13 +25,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * declared in AndroidManifest.xml. Configure the app registration client id as
  * MICROSOFT_CLIENT_ID in local.properties.
  */
-class MicrosoftAuthClient(context: Context) {
+class MicrosoftAuthClient(context: Context) : SocialSignInClient {
     private val appContext = context.applicationContext
 
     @Volatile
     private var application: IPublicClientApplication? = null
 
-    suspend fun signIn(activity: Activity): SocialProfile {
+    override suspend fun signIn(activity: Activity): SocialProfile {
         if (BuildConfig.MICROSOFT_CLIENT_ID.isBlank()) {
             throw AuthException.ProviderNotConfigured(AuthProvider.MICROSOFT)
         }

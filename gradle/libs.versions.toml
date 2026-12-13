@@ -17,6 +17,7 @@ googleid = "1.2.0"
 msal = "8.7.1"
 okhttp = "4.12.0"
 orgJson = "20240303"
+coroutinesTest = "1.10.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -47,6 +48,7 @@ googleid = { group = "com.google.android.libraries.identity.googleid", name = "g
 msal = { group = "com.microsoft.identity.client", name = "msal", version.ref = "msal" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

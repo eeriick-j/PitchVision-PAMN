@@ -85,6 +85,8 @@ dependencies {
     testImplementation(libs.junit)
     // android.jar only has stubs of org.json; unit tests need the real implementation.
     testImplementation(libs.org.json)
+    // Controls coroutines and Dispatchers.Main in ViewModel tests.
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

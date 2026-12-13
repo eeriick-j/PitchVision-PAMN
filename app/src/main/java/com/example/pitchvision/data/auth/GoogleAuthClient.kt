@@ -23,10 +23,10 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
  * A web OAuth client ID (not the Android client) is required as the server
  * client ID. Configure it as GOOGLE_WEB_CLIENT_ID in local.properties.
  */
-class GoogleAuthClient(context: Context) {
+class GoogleAuthClient(context: Context) : SocialSignInClient {
     private val credentialManager = CredentialManager.create(context.applicationContext)
 
-    suspend fun signIn(activity: Activity): SocialProfile {
+    override suspend fun signIn(activity: Activity): SocialProfile {
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
             throw AuthException.ProviderNotConfigured(AuthProvider.GOOGLE)
         }
