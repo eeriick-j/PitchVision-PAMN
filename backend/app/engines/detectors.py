@@ -44,35 +44,43 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def ensure_model() -> Path:
-    """Devuelve la ruta del modelo, descargándolo (y verificando su huella) si falta."""
-    path = model_path()
+def fetch_model(path: Path, url: str, sha256: str, label: str) -> Path:
+    """Descarga `url` en `path` (si falta) y verifica su huella SHA-256."""
     if path.exists():
         return path
-    if "YOLOX_MODEL" in os.environ:
-        raise EngineError(f"No existe el modelo indicado en YOLOX_MODEL: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".part")
     try:
-        urllib.request.urlretrieve(MODEL_URL, tmp)
-    except Exception as exc:  # noqa: BLE001 - sin red, proxy, GitHub caído…
+        urllib.request.urlretrieve(url, tmp)
+    except Exception as exc:  # noqa: BLE001 - sin red, proxy, servidor caído…
         tmp.unlink(missing_ok=True)
         raise EngineError(f"No se pudo descargar el modelo de detección ({exc}). Ejecuta "
-                          f"'python -m app.tools.descargar_modelo' con conexión o copia {MODEL_NAME} en {path.parent}.") from exc
-    if _sha256(tmp) != MODEL_SHA256:
+                          f"'python -m app.tools.descargar_modelo' con conexión o copia {label} en {path.parent}.") from exc
+    if _sha256(tmp) != sha256:
         tmp.unlink(missing_ok=True)
         raise EngineError("El modelo descargado está corrupto (la huella SHA-256 no coincide).")
     tmp.replace(path)
     return path
 
 
+def ensure_model() -> Path:
+    """Devuelve la ruta del modelo YOLOX, descargándolo (y verificando su huella) si falta."""
+    path = model_path()
+    if "YOLOX_MODEL" in os.environ and not path.exists():
+        raise EngineError(f"No existe el modelo indicado en YOLOX_MODEL: {path}")
+    return fetch_model(path, MODEL_URL, MODEL_SHA256, MODEL_NAME)
+
+
 @dataclass
 class Person:
     bbox: tuple[float, float, float, float]  # x1, y1, x2, y2 en píxeles
     color: tuple[float, float, float]        # BGR medio del torso
+    top: bool = False                        # vista cenital: el jugador se ancla en el centro de la caja, no en los pies
 
     @property
     def foot(self) -> tuple[float, float]:
+        if self.top:
+            return (self.bbox[0] + self.bbox[2]) / 2, (self.bbox[1] + self.bbox[3]) / 2
         return (self.bbox[0] + self.bbox[2]) / 2, self.bbox[3]
 
 

@@ -1,19 +1,24 @@
 """Motor para vídeo de cámara fija (dron estático, cenital o grada): vídeo → posiciones en metros.
 
 Pipeline (CPU, sin PyTorch):
-  1. Detección de jugadores y balón con un **modelo preentrenado** (YOLOX-s, COCO) vía OpenCV DNN.
-  2. Campo = 4 esquinas, de `PITCH_CORNERS` o detectadas por el mayor polígono verde de un fotograma
-     de fondo (mediana de fotogramas). Es geometría, no un modelo: con `PITCH_CORNERS` no interviene.
+  1. Detección de jugadores con un **modelo preentrenado**, según la vista (`VIEW`):
+       top  (por defecto) dron cenital: YOLO26s entrenado con VisDrone (onnxruntime), sin balón.
+       side cámara a nivel de grada: YOLOX-s (COCO, OpenCV DNN), con balón.
+  2. Campo = 4 esquinas, de `PITCH_CORNERS` o detectadas: en vista `top`, el rectángulo de líneas blancas;
+     si no aparece (o en `side`), el mayor polígono verde de un fotograma de fondo (mediana de fotogramas).
+     Es geometría, no un modelo: con `PITCH_CORNERS` no interviene.
   3. Píxel→metro con una homografía y seguimiento de los jugadores con `Tracker`.
   4. Equipo por color de camiseta (k-means de 2 clusters en Lab sobre el color de cada track).
 
 Variables de entorno (todas opcionales):
+  VIEW           "top" (por defecto, dron cenital) o "side" (cámara a nivel de grada)
   PITCH_CORNERS  "x1,y1,x2,y2,x3,y3,x4,y4" en píxeles del vídeo original (cualquier orden)
-  YOLOX_MODEL    ruta de un modelo YOLOX .onnx propio (por defecto se descarga yolox_s.onnx)
-  PV_MODELS_DIR  carpeta donde se guarda el modelo descargado (por defecto backend/models)
-  DETECT_CONF    confianza mínima de persona, 0-1 (por defecto 0.2)
-  DETECT_ZOOM    ampliación previa de la imagen (1-3); por defecto automática según el tamaño de los jugadores
-  SAMPLE_FPS     muestras analizadas por segundo de vídeo (por defecto 3; bájalo para ir más rápido, súbelo para más detalle)
+  AERIAL_MODEL   ruta de un modelo aéreo .onnx propio (por defecto se descarga yolo26s_visdrone_640.onnx)
+  YOLOX_MODEL    ruta de un modelo YOLOX .onnx propio (vista side; por defecto se descarga yolox_s.onnx)
+  PV_MODELS_DIR  carpeta donde se guardan los modelos descargados (por defecto backend/models)
+  DETECT_CONF    confianza mínima de persona, 0-1 (por defecto 0.3 en top, 0.2 en side)
+  DETECT_ZOOM    ampliación previa de la imagen; por defecto 1 en top y automática en side
+  SAMPLE_FPS     muestras analizadas por segundo de vídeo (por defecto 2; bájalo para ir más rápido, súbelo para más detalle)
   MIN_TRACK_S    duración mínima de un track para contarlo como jugador (por defecto 2.0)
 """
 from __future__ import annotations
@@ -22,17 +27,27 @@ import os
 import statistics
 
 from .base import EngineError, Frame, ProgressFn, Tracks
-from .calibration import PitchGeometry, detect_pitch_corners, parse_corners
+from .calibration import PitchGeometry, auto_corners, parse_corners
 from .tracking import Tracker
 
-SAMPLE_FPS = float(os.environ.get("SAMPLE_FPS", "3"))
+SAMPLE_FPS = float(os.environ.get("SAMPLE_FPS", "2"))
 TARGET_PLAYER_PX = 48  # altura a la que YOLOX detecta bien: se amplía o reduce el vídeo hasta que un jugador la alcance
 MAX_ZOOM = 3.0
 MIN_PLAYER_PX = 20     # por debajo de esta altura (tras ampliar al máximo) el modelo no es fiable
+TOP_FOOTPRINT_M = 0.7  # vista cenital: un jugador ocupa unos 0,7 m de lado (hombros + cabeza)
+MIN_TOP_PX = 9         # por debajo de este tamaño (px) el modelo aéreo no distingue a los jugadores
 CALIB_WIDTH = 1280   # la calibración y el fondo se calculan a esta anchura (barato); la detección va a resolución nativa
 BG_SAMPLES = 25
 MAX_FOREGROUND = 0.30  # si más del 30 % del campo difiere del fondo de forma sostenida, la cámara no está fija
 MIN_BALL_SHARE = 0.10  # el balón solo se usa si aparece en ≥ 10 % de las muestras (si no, son falsos positivos)
+
+
+def view() -> str:
+    """Tipo de vídeo: 'top' (dron cenital, por defecto) o 'side' (cámara a nivel de grada)."""
+    v = os.environ.get("VIEW", "top").strip().lower()
+    if v not in ("top", "side"):
+        raise EngineError("VIEW debe ser 'top' (dron cenital) o 'side' (cámara a nivel de grada).")
+    return v
 
 
 def _import_cv():
@@ -94,14 +109,16 @@ def load_background(path: str):
 
 def make_geometry(background, scale: float):
     env = os.environ.get("PITCH_CORNERS")
-    corners = parse_corners(env) * scale if env else detect_pitch_corners(background)
+    corners = parse_corners(env) * scale if env else auto_corners(background, view())
     return PitchGeometry(corners)
 
 
 def expected_player_px(geometry) -> float:
-    """Altura aproximada (px) de un jugador en la zona lejana del campo, a partir de la homografía."""
+    """Tamaño aproximado (px) de un jugador en la zona más lejana del campo, a partir de la homografía:
+    su altura en vista lateral o el lado de su huella en vista cenital."""
     _, np = _import_cv()
-    heights = [1.75 * geometry.pixels_per_meter(*geometry.to_pixel(x, y))
+    size_m = TOP_FOOTPRINT_M if view() == "top" else 1.75
+    heights = [size_m * geometry.pixels_per_meter(*geometry.to_pixel(x, y))
                for x in np.linspace(5, 100, 5) for y in np.linspace(5, 63, 4)]
     return float(np.percentile(heights, 25))
 
@@ -112,6 +129,10 @@ def auto_zoom(geometry) -> float:
 
 
 def _make_detector(background, geometry, roi=None):
+    if view() == "top":
+        from .aerial import AerialDetector
+        return AerialDetector(conf=float(os.environ.get("DETECT_CONF", "0.3")),
+                              zoom=float(os.environ.get("DETECT_ZOOM", "1")), roi=roi)
     from .detectors import YoloxDetector
     zoom = float(os.environ["DETECT_ZOOM"]) if "DETECT_ZOOM" in os.environ else auto_zoom(geometry)
     return YoloxDetector(conf=float(os.environ.get("DETECT_CONF", "0.2")), zoom=zoom, roi=roi)
@@ -155,7 +176,10 @@ class TopViewEngine:
         cap, fps, total = open_video(video_path)
         native = PitchGeometry(calib.corners / scale)           # las mismas esquinas en píxeles del vídeo original
         width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        if "DETECT_ZOOM" not in os.environ and expected_player_px(native) * MAX_ZOOM < MIN_PLAYER_PX:
+        if view() == "top" and "DETECT_ZOOM" not in os.environ and expected_player_px(native) < MIN_TOP_PX:
+            raise EngineError("Los jugadores se ven demasiado pequeños para detectarlos desde arriba (menos de "
+                              f"{MIN_TOP_PX} px). Usa un vídeo de mayor resolución (4K) o vuela más bajo.")
+        if view() == "side" and "DETECT_ZOOM" not in os.environ and expected_player_px(native) * MAX_ZOOM < MIN_PLAYER_PX:
             raise EngineError("Los jugadores se ven demasiado pequeños para detectarlos (menos de "
                               f"{MIN_PLAYER_PX / MAX_ZOOM:.0f} px de alto). Usa un vídeo de mayor resolución o un plano más cercano.")
         progress(0.02)

@@ -1,7 +1,8 @@
 """Calibración del campo: de píxeles a metros con una homografía de 4 esquinas.
 
 Supuesto: cámara fija (dron estático, cenital, o una grada fija). Las esquinas se leen de
-`PITCH_CORNERS` o se detectan solas buscando el mayor polígono verde del fondo del vídeo.
+`PITCH_CORNERS` o se detectan solas: en vista cenital, el rectángulo de líneas blancas del campo; si no
+aparece (o la vista es desde una grada), el mayor polígono verde del fondo del vídeo.
 """
 from __future__ import annotations
 
@@ -70,6 +71,84 @@ def detect_pitch_corners(background: np.ndarray) -> np.ndarray:
     if quad is None:
         quad = cv2.boxPoints(cv2.minAreaRect(hull))
     return order_corners(quad)
+
+
+def _cluster(values_weights: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
+    """Agrupa posiciones de segmentos paralelos: devuelve (posición media ponderada, longitud total)."""
+    groups: list[list[tuple[float, float]]] = []
+    for pos, wgt in sorted(values_weights):
+        if groups and pos - groups[-1][-1][0] <= tol:
+            groups[-1].append((pos, wgt))
+        else:
+            groups.append([(pos, wgt)])
+    return [(sum(p * w for p, w in g) / sum(w for _, w in g), sum(w for _, w in g)) for g in groups]
+
+
+def detect_line_rectangle(background: np.ndarray) -> np.ndarray | None:
+    """Esquinas del rectángulo de líneas blancas (vista cenital alineada con el fotograma).
+
+    Busca segmentos blancos finos casi horizontales y verticales, y elige el rectángulo con proporción de
+    campo (≈105:68) cuyo perímetro está más cubierto por líneas. Devuelve None si no encuentra uno fiable.
+    """
+    h, w = background.shape[:2]
+    hsv = cv2.cvtColor(background, cv2.COLOR_BGR2HSV)
+    k = max(5, (min(h, w) // 48) | 1)
+    # sombrero de copa: deja solo lo más brillante que su entorno y más fino que k px (las líneas)
+    tophat = cv2.morphologyEx(hsv[:, :, 2], cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (k, k)))
+    mask = (((tophat > 22) & (hsv[:, :, 1] < 110)).astype(np.uint8)) * 255
+    min_len = int(0.2 * min(h, w))
+    segs = cv2.HoughLinesP(mask, 1, np.pi / 360, 60, minLineLength=min_len, maxLineGap=int(0.03 * max(h, w)))
+    if segs is None:
+        return None
+    horiz, vert = [], []
+    for x1, y1, x2, y2 in segs.reshape(-1, 4):
+        length = float(np.hypot(x2 - x1, y2 - y1))
+        ang = abs(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
+        if ang < 4 or ang > 176:
+            horiz.append(((y1 + y2) / 2, length))
+        elif 86 < ang < 94:
+            vert.append(((x1 + x2) / 2, length))
+    tol = 0.01 * max(h, w)
+    hs = [c for c in _cluster(horiz, tol) if c[1] >= 0.25 * w]
+    vs = [c for c in _cluster(vert, tol) if c[1] >= 0.25 * h]
+    if len(hs) < 2 or len(vs) < 2:
+        return None
+    near = cv2.dilate(mask, np.ones((9, 9), np.uint8)) > 0
+
+    def support(p0: np.ndarray, p1: np.ndarray) -> float:
+        n = max(2, int(np.linalg.norm(p1 - p0) / 4))
+        pts = np.linspace(p0, p1, n).round().astype(int)
+        pts[:, 0] = np.clip(pts[:, 0], 0, w - 1)
+        pts[:, 1] = np.clip(pts[:, 1], 0, h - 1)
+        return float(near[pts[:, 1], pts[:, 0]].mean())
+
+    best, best_score = None, 0.0
+    for i, (ya, _) in enumerate(hs):
+        for yb, _ in hs[i + 1:]:
+            for j, (xa, _) in enumerate(vs):
+                for xb, _ in vs[j + 1:]:
+                    rw, rh = xb - xa, yb - ya
+                    ratio = max(rw, rh) / min(rw, rh)
+                    if rw * rh < 0.2 * w * h or not 1.4 <= ratio <= 1.7:
+                        continue
+                    corners = np.array([[xa, ya], [xb, ya], [xb, yb], [xa, yb]], dtype=np.float32)
+                    sides = [support(corners[m], corners[(m + 1) % 4]) for m in range(4)]
+                    if min(sides) < 0.35:  # un lado sin apenas línea: no es el campo (texto o césped lo tapan como mucho a medias)
+                        continue
+                    # cobertura media de las líneas, penalizando que la proporción se aleje de 105:68
+                    score = float(np.mean(sides)) - 2.0 * abs(ratio / (PITCH_LENGTH / PITCH_WIDTH) - 1.0)
+                    if score > best_score:
+                        best, best_score = corners, score
+    return best if best is not None and best_score >= 0.6 else None
+
+
+def auto_corners(background: np.ndarray, view: str = "top") -> np.ndarray:
+    """Esquinas automáticas: rectángulo de líneas (vista cenital) y, si no se encuentra, polígono verde."""
+    if view == "top":
+        corners = detect_line_rectangle(background)
+        if corners is not None:
+            return order_corners(corners)
+    return detect_pitch_corners(background)
 
 
 _NO_PITCH = ("No se pudo detectar el campo (zona verde grande y fija en el vídeo). "

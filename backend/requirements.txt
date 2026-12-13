@@ -4,9 +4,12 @@ uvicorn[standard]==0.34.0
 python-multipart==0.0.20
 numpy>=1.26
 opencv-python-headless>=4.9
+onnxruntime>=1.17
 pytest>=8.0
 httpx>=0.27
 
-# Motor topview (cámara fija): detector YOLOX-s preentrenado en ONNX, ejecutado con OpenCV (sin PyTorch).
-#   El modelo (36 MB) se descarga solo: python -m app.tools.descargar_modelo
+# Motor topview (cámara fija): detectores preentrenados en ONNX, sin PyTorch.
+#   Vista cenital (dron, por defecto): YOLO26s-VisDrone (38 MB) con onnxruntime.
+#   Vista lateral: YOLOX-s COCO (36 MB) con OpenCV DNN.
+#   Los modelos se descargan solos: python -m app.tools.descargar_modelo
 # Motor gamestate: SoccerNet sn-gamestate / TrackLab, se instala aparte y requiere GPU.
