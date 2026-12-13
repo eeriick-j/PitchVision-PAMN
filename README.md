@@ -53,7 +53,7 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
   <img src="docs/img/capturas/02_registro.png" width="260" alt="Registro">
 </p>
 
-*Figura 2 · Inicio de sesión y registro, con acceso local, Google y Microsoft.*
+*Figura 2 y 3 · Inicio de sesión y registro, con acceso local, Google y Microsoft.*
 
 <p align="center">
   <img src="docs/img/capturas/03_historial.png" width="260" alt="Historial de análisis">
@@ -61,7 +61,7 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
   <img src="docs/img/capturas/04_nuevo_analisis.png" width="260" alt="Nuevo análisis">
 </p>
 
-*Figura 3 · Historial de análisis y pantalla de nuevo análisis, con las indicaciones para grabar el vídeo.*
+*Figura 4 y 5 · Historial de análisis y pantalla de nuevo análisis, con las indicaciones para grabar el vídeo.*
 
 <p align="center">
   <img src="docs/img/capturas/05_minimapa.png" width="260" alt="Pestaña Minimapa">
@@ -69,7 +69,7 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
   <img src="docs/img/capturas/06_equipos.png" width="260" alt="Pestaña Equipos">
 </p>
 
-*Figura 4 · Resultado de un análisis real: minimapa con reproducción y comparativa de equipos.*
+*Figura 6 y 7 · Resultado de un análisis real: minimapa con reproducción y comparativa de equipos.*
 
 <p align="center">
   <img src="docs/img/capturas/07_calor_equipo_a.png" width="260" alt="Mapa de calor del Equipo A">
@@ -77,7 +77,7 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
   <img src="docs/img/capturas/08_calor_equipo_b.png" width="260" alt="Mapa de calor del Equipo B">
 </p>
 
-*Figura 5 · Mapas de calor de cada equipo.*
+*Figura 8 y 9 · Mapas de calor de cada equipo.*
 
 <p align="center">
   <img src="docs/img/capturas/09_cuenta_tema_claro.png" width="260" alt="Cuenta con tema claro">
@@ -85,7 +85,7 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
   <img src="docs/img/capturas/10_cuenta_tema_oscuro.png" width="260" alt="Cuenta con tema oscuro">
 </p>
 
-*Figura 6 · Pantalla de cuenta con el tema claro y el oscuro del sistema.*
+*Figura 10 y 11 · Pantalla de cuenta con el tema claro y el oscuro del sistema.*
 
 ## 5 · Resultado de ejemplo
 
@@ -242,7 +242,7 @@ La URI de redirección se inyecta en el manifiesto como `microsoftAuthScheme`, a
 | **YOLO26s‑VisDrone** (Ultralytics; pesos de `betty0/uav-traffic-vision` en Hugging Face, entrenados con VisDrone, solo uso académico) | Detección de jugadores desde dron, sin reentrenar | `python -m app.tools.descargar_modelo` (SHA‑256 verificado) |
 | **YOLOX‑s** (Megvii, Apache 2.0; pesos COCO, CC BY 4.0) | Modo de cámara lateral (`VIEW=side`): jugadores y balón | Ídem |
 | OpenCV (Apache 2.0) | Lectura de vídeo, geometría y calibración | `backend/requirements.txt` |
-| SoccerNet `sn-gamestate` (opcional) | Motor experimental `gamestate` para retransmisiones; requiere GPU y no se ha validado | Variables de entorno de `backend/README.md` |
+| SoccerNet `sn-gamestate` (opcional) | Motor experimental `gamestate` para retransmisiones; requiere GPU | Variables de entorno de `backend/README.md` |
 
 Ningún secreto se versiona. Las librerías de Jetpack y OkHttp tienen licencia Apache 2.0, y los iconos son de Material Icons (Apache 2.0). Las capturas y figuras de `docs/img` son propias. Los datos de SoccerNet y SoccerTrack tienen sus propias condiciones de uso.
 
