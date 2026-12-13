@@ -45,7 +45,6 @@
     <string name="result_title">Resultado</string>
     <string name="result_tab_minimap">Minimapa</string>
     <string name="result_tab_teams">Equipos</string>
-    <string name="result_tab_players">Jugadores</string>
     <string name="result_tab_heat">Calor</string>
     <string name="result_simulated">Datos simulados</string>
     <string name="result_processing">Procesando el vídeo…</string>
@@ -65,11 +64,6 @@
     <string name="stat_max_speed">Vel. máx.</string>
     <string name="stat_sprints">Sprints</string>
     <string name="stat_no_ball">Posesión no disponible: este motor no detecta el balón.</string>
-    <string name="players_sort">Ordenar por</string>
-    <string name="sort_distance">Distancia</string>
-    <string name="sort_speed">Velocidad</string>
-    <string name="sort_sprints">Sprints</string>
-    <string name="player_label">Jugador %1$d</string>
     <string name="heat_caption">Las zonas más intensas indican dónde pasó más tiempo.</string>
 
     <!-- Settings -->

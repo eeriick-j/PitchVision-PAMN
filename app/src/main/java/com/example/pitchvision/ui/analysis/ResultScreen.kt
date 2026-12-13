@@ -2,7 +2,6 @@ package com.example.pitchvision.ui.analysis
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,13 +51,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.pitchvision.R
 import com.example.pitchvision.domain.analysis.AnalysisResult
 import com.example.pitchvision.domain.analysis.AnalysisSummary
-import com.example.pitchvision.domain.analysis.PlayerStats
 import com.example.pitchvision.domain.analysis.TeamStats
 import com.example.pitchvision.ui.components.HeatmapPitch
 import com.example.pitchvision.ui.components.MinimapPitch
@@ -132,7 +127,7 @@ private fun ProcessingContent(summary: AnalysisSummary) {
 @Composable
 private fun ReadyContent(summary: AnalysisSummary, result: AnalysisResult) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf(R.string.result_tab_minimap, R.string.result_tab_teams, R.string.result_tab_players, R.string.result_tab_heat)
+    val tabs = listOf(R.string.result_tab_minimap, R.string.result_tab_teams, R.string.result_tab_heat)
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = {}, label = { Text(summary.engine.title()) })
@@ -149,7 +144,6 @@ private fun ReadyContent(summary: AnalysisSummary, result: AnalysisResult) {
             when (tab) {
                 0 -> MinimapTab(result)
                 1 -> TeamsTab(result)
-                2 -> PlayersTab(result)
                 else -> HeatTab(result)
             }
         }
@@ -298,83 +292,6 @@ private fun CompareBar(label: String, left: Double, right: Double, leftText: Str
             Box(Modifier.weight(left.toFloat().coerceAtLeast(0.001f)).fillMaxHeight().background(TeamColors.A))
             Box(Modifier.width(2.dp).fillMaxHeight())
             Box(Modifier.weight(right.toFloat().coerceAtLeast(0.001f)).fillMaxHeight().background(TeamColors.B))
-        }
-    }
-}
-
-// --- Players -----------------------------------------------------------------------------
-
-@Composable
-private fun PlayersTab(result: AnalysisResult) {
-    var sort by rememberSaveable { mutableIntStateOf(0) }
-    var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
-    val players = when (sort) {
-        0 -> result.players.sortedByDescending { it.distanceM }
-        1 -> result.players.sortedByDescending { it.maxSpeedKmh }
-        else -> result.players.sortedByDescending { it.sprints }
-    }
-    val sorts = listOf(R.string.sort_distance, R.string.sort_speed, R.string.sort_sprints)
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.players_sort), style = MaterialTheme.typography.labelMedium)
-                sorts.forEachIndexed { i, label ->
-                    FilterChip(selected = sort == i, onClick = { sort = i }, label = { Text(stringResource(label)) })
-                }
-            }
-        }
-        items(players, key = { it.id }) { player ->
-            PlayerCard(
-                player = player,
-                result = result,
-                expanded = expanded == player.id,
-                onToggle = { expanded = if (expanded == player.id) null else player.id },
-            )
-        }
-    }
-}
-
-@Composable
-private fun PlayerCard(player: PlayerStats, result: AnalysisResult, expanded: Boolean, onToggle: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(12.dp).clip(CircleShape).background(TeamColors.of(player.team)))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.player_label, player.id),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(km(player.distanceM), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "${stringResource(R.string.stat_avg_speed)} ${kmh(player.avgSpeedKmh)} · " +
-                    "${stringResource(R.string.stat_max_speed)} ${kmh(player.maxSpeedKmh)} · " +
-                    "${stringResource(R.string.stat_sprints)} ${player.sprints}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (expanded) {
-                Spacer(Modifier.height(12.dp))
-                HeatmapPitch(
-                    heatmap = player.heatmap,
-                    color = TeamColors.of(player.team),
-                    pitchLength = result.pitchLength,
-                    pitchWidth = result.pitchWidth,
-                    description = stringResource(R.string.heatmap_description),
-                )
-            }
         }
     }
 }

@@ -52,7 +52,7 @@ Programación de Aplicaciones Móviles Nativas · Trabajo final · 4.º Ingenier
 | RF3 | La app sube el vídeo al servidor y muestra el progreso del procesamiento. | Manual A3; API B1 |
 | RF4 | El procesamiento continúa aunque se salga de la pantalla o se cierre la app, y se reanuda al volver. | Manual A4 |
 | RF5 | El resultado muestra un minimapa con reproducción (play/pausa/deslizador). | Manual A3 |
-| RF6 | El resultado muestra estadísticas por equipo y por jugador (distancia, velocidad media/máxima, sprints, posesión, anchura/longitud del bloque). | Tests B7 |
+| RF6 | El resultado muestra estadísticas por equipo (distancia, posesión si hay balón, anchura/longitud del bloque) y mapas de calor por equipo. La app **no muestra estadísticas por jugador**: el servidor las calcula, pero desde un dron el seguimiento individual no es fiable (cruces de identidad). | Tests B7 |
 | RF7 | El resultado muestra mapas de calor por equipo y por jugador. | Manual A3 |
 | RF8 | Los análisis terminados se guardan y se consultan sin conexión; se pueden eliminar. | Manual A5, A8 |
 | RF9 | El usuario configura la dirección del servidor y puede probar la conexión. | Manual A7; test `ServerUrlTest` |
@@ -208,6 +208,7 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 ### Decisiones técnicas relevantes y limitaciones conocidas
 
 - **El motor `topview` exige cámara fija y el campo entero visible**: la homografía es única para todo el vídeo. Si más del 30 % del campo difiere del fondo de forma sostenida se rechaza el vídeo con un mensaje claro. El campo se detecta como el mayor polígono verde de un fotograma de fondo; si falla se indica con `PITCH_CORNERS`, y `python -m app.tools.calibrar` genera una imagen para comprobarlo.
+- **Sin vista por jugador**: se retiró de la app la pestaña de jugadores (distancia, velocidad, sprints y mapa de calor individuales) porque los tracks se cruzan y las velocidades individuales no están validadas. Los datos siguen en el JSON del servidor; recuperar la vista es una mejora futura.
 - **Límites del detector preentrenado**: el motor cenital usa YOLO26s‑VisDrone; el lateral, YOLOX‑s (COCO), que desde arriba detecta solo ≈40 % de los jugadores (medido en un recorte real). En vista cenital **no hay balón ni posesión** (VisDrone no tiene esa clase). El motor rechaza los vídeos donde los jugadores miden menos de ~9 px. El reparto de equipos se hace por color de camiseta, así que árbitros y porteros se asignan a un equipo. ⚠ COMPLETAR: comparar posiciones con las anotaciones del dataset para dar un error medido.
 - El baseline de SoccerNet-GSR detecta personas, no el balón: con `gamestate` la posesión es `null` y la app lo indica en lugar de inventarla.
 - El adaptador `gamestate` **no se ha ejecutado** en el entorno de desarrollo (sin GPU ni los pesos); su lectura del formato de salida de TrackLab es defensiva y falla con mensajes claros. Hay que validarlo en una máquina con GPU (véase apartado 7).

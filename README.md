@@ -18,7 +18,7 @@ Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para e
 - Cuentas locales (registro e inicio de sesión) y acceso con **Google** y **Microsoft**; sesión persistente.
 - **Historial** de análisis con estado (progreso, listo, error), borrado y consulta **sin conexión**.
 - **Nuevo análisis**: selector de vídeo del sistema (sin permisos) y nombre. Un único tipo de análisis: vídeo de cámara fija con el campo entero visible (la pantalla explica cómo grabarlo).
-- **Resultado** con cuatro pestañas: minimapa con reproducción, comparativa de equipos, ranking de jugadores y mapas de calor.
+- **Resultado** con tres pestañas: minimapa con reproducción, comparativa de equipos y mapas de calor por equipo. No hay estadísticas por jugador: desde un dron el seguimiento individual no es fiable (los puntos del minimapa son anónimos).
 - El análisis **continúa en segundo plano** y se reanuda al reabrir la app.
 - **Ajustes** para configurar y probar la dirección del servidor.
 
@@ -31,7 +31,7 @@ El backend conserva además un adaptador experimental `gamestate` (retransmisió
 motor `demo` que usan las pruebas; la app no los ofrece.
 ## Capturas
 
-⚠ COMPLETAR: añade capturas reales en `docs/img/` (historial, nuevo análisis, minimapa, equipos, jugadores, calor).
+⚠ COMPLETAR: añade capturas reales en `docs/img/` (historial, nuevo análisis, minimapa, equipos, calor).
 Ilustración del resultado (render del motor demo):
 
 ![Minimapa](docs/img/minimapa.png)

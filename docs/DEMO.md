@@ -14,7 +14,7 @@
 2. **Historial vacío** → «Nuevo análisis».
 3. En **Nuevo análisis** pulsa **¿No tienes un vídeo? Ver un ejemplo**. Se abre al instante un resultado completo (sin servidor).
 4. **Minimapa**: reproduce, pausa y arrastra el deslizador.
-5. **Equipos**: barras de distancia y posesión. **Jugadores**: ordena por velocidad y pulsa uno para ver su mapa de calor.
+5. **Equipos**: barras de distancia y posesión. **Calor**: mapa de calor de cada equipo (no hay vista por jugador).
    **Calor**: alterna entre equipos.
 6. Vuelve al historial y **activa el modo avión**: el análisis sigue abriéndose (datos locales).
 
