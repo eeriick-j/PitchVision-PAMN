@@ -6,6 +6,12 @@ from fastapi.testclient import TestClient
 from app import main
 
 
+@pytest.fixture(autouse=True)
+def side_view_by_default(monkeypatch):
+    """Los vídeos sintéticos son de cámara lateral; los tests de vista cenital fijan VIEW=top ellos mismos."""
+    monkeypatch.setenv("VIEW", "side")
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "DATA_DIR", tmp_path)
