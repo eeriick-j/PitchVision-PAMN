@@ -6,17 +6,17 @@
 
 Programación de Aplicaciones Móviles Nativas · Trabajo final · 4.º Ingeniería Informática (ULPGC)
 
-**Grupo:** ⚠ COMPLETAR (número de grupo) 
+**Grupo:** 17 
 
 **Repositorio:** <https://github.com/eeriick-j/PitchVision-PAMN>
 
-**Versión entregada:** etiqueta `v1.0.0` ⚠ COMPLETAR (commit: ______)
+**Versión entregada:** etiqueta `v1.0.0`
 
 </div>
 
 <div class="aviso" markdown="1">
 
-**Cómo leer esta memoria.** Los textos marcados con ⚠ COMPLETAR son datos que solo el equipo puede aportar (número de grupo, capturas del emulador, dispositivos probados, enlaces a issues y PR, reparto real del trabajo). Las figuras 4 y 5 se han generado con los datos del motor de demostración para ilustrar el resultado; sustitúyelas o acompáñalas con capturas reales de la app.
+**Cómo leer esta memoria.** Los textos marcados con ⚠ COMPLETAR son datos que solo el equipo puede aportar (capturas del emulador, dispositivos probados, enlaces a issues y PR, reparto real del trabajo). Las figuras 4 y 5 se han generado con los datos del motor de demostración para ilustrar el resultado; sustitúyelas o acompáñalas con capturas reales de la app.
 
 </div>
 
