@@ -22,6 +22,7 @@ data class SettingsUiState(
     val invalid: Boolean = false,
     val check: ConnectionCheck = ConnectionCheck.IDLE,
     val saved: Boolean = false,
+    val failure: String? = null,
 )
 
 class SettingsViewModel(
@@ -46,8 +47,14 @@ class SettingsViewModel(
         }
         _state.update { it.copy(check = ConnectionCheck.TESTING) }
         viewModelScope.launch {
-            val ok = api.health(url)
-            _state.update { it.copy(check = if (ok) ConnectionCheck.OK else ConnectionCheck.FAILED) }
+            val failure = api.health(url)
+            _state.update {
+                it.copy(
+                    url = url,
+                    failure = failure,
+                    check = if (failure == null) ConnectionCheck.OK else ConnectionCheck.FAILED,
+                )
+            }
         }
     }
 

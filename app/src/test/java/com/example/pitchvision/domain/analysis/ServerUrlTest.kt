@@ -10,6 +10,7 @@ class ServerUrlTest {
         assertEquals("http://10.0.2.2:8000", ServerUrl.normalize("http://10.0.2.2:8000"))
         assertEquals("https://api.example.com", ServerUrl.normalize("https://api.example.com"))
         assertEquals("http://192.168.1.20:8000", ServerUrl.normalize("  http://192.168.1.20:8000/  "))
+        assertEquals("http://localhost:8000", ServerUrl.normalize("http://localhost:8000/api/health"))
     }
 
     @Test

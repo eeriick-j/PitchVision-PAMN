@@ -10,7 +10,9 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType
@@ -67,12 +69,14 @@ class AnalysisApi(
         )
     }
 
-    /** True when the server answers `/api/health`. */
-    suspend fun health(baseUrl: String): Boolean = try {
+    /** Null when the server answers `/api/health`; otherwise a short reason for the failure. */
+    suspend fun health(baseUrl: String): String? = try {
         execute(Request.Builder().url("$baseUrl/api/health").build())
-        true
+        null
+    } catch (e: AnalysisException.Server) {
+        "HTTP ${e.code}"
     } catch (e: AnalysisException) {
-        false
+        e.message ?: e::class.simpleName
     }
 
     private fun describe(uri: Uri): Pair<String, Long> {
@@ -99,10 +103,17 @@ class AnalysisApi(
         } catch (e: IllegalArgumentException) { // malformed URL
             throw AnalysisException.Network(e.message)
         }
-        return response.use {
-            val text = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw errorFor(it.code, text)
-            text
+        // The response may be resumed on the main thread: reading the body is blocking I/O.
+        return withContext(Dispatchers.IO) {
+            response.use {
+                val text = try {
+                    it.body?.string().orEmpty()
+                } catch (e: IOException) {
+                    throw AnalysisException.Network(e.message)
+                }
+                if (!it.isSuccessful) throw errorFor(it.code, text)
+                text
+            }
         }
     }
 

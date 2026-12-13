@@ -72,7 +72,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             when {
                 state.check == ConnectionCheck.TESTING -> Text(stringResource(R.string.settings_testing))
                 state.check == ConnectionCheck.OK -> Text(stringResource(R.string.settings_ok), color = MaterialTheme.colorScheme.primary)
-                state.check == ConnectionCheck.FAILED -> Text(stringResource(R.string.settings_fail), color = MaterialTheme.colorScheme.error)
+                state.check == ConnectionCheck.FAILED -> Text(listOfNotNull(stringResource(R.string.settings_fail), state.failure).joinToString(" "), color = MaterialTheme.colorScheme.error)
                 state.saved -> Text(stringResource(R.string.settings_saved), color = MaterialTheme.colorScheme.primary)
             }
         }

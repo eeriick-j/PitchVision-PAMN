@@ -69,7 +69,7 @@
     <!-- Settings -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_server">Dirección del servidor</string>
-    <string name="settings_server_hint">Emulador: http://10.0.2.2:8000. Móvil físico: la IP de tu PC en la red local.</string>
+    <string name="settings_server_hint">Emulador: http://localhost:8000 (tras adb reverse tcp:8000 tcp:8000). Móvil físico: la IP de tu PC en la red local.</string>
     <string name="settings_invalid">Introduce una dirección http:// o https:// válida.</string>
     <string name="settings_test">Probar conexión</string>
     <string name="settings_save">Guardar</string>
