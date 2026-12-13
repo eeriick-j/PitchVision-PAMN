@@ -71,6 +71,24 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
 
 *Figuras 8 y 9 · Mapas de calor del Equipo A y del Equipo B.*
 
+<p align="center">
+  <img src="docs/img/capturas/09_cuenta_tema_claro.png" width="240" alt="Sesión iniciada con el tema claro">
+  &nbsp;&nbsp;
+  <img src="docs/img/capturas/10_cuenta_tema_oscuro.png" width="240" alt="Sesión iniciada con el tema oscuro">
+</p>
+
+*Figuras 10 y 11 · Sesión iniciada en la pantalla Cuenta, con el tema claro y el oscuro del sistema.*
+
+**Bocetos del diseño inicial**
+
+<p align="center">
+  <img src="docs/img/bocetos/04_nuevo_analisis_diseno_inicial.png" width="240" alt="Boceto de Nuevo análisis con selector de modos">
+  &nbsp;&nbsp;
+  <img src="docs/img/bocetos/05_resultado_diseno_inicial.png" width="240" alt="Boceto de Resultado con pestaña Jugadores">
+</p>
+
+*Figuras 12 y 13 · Bocetos de baja fidelidad que reconstruyen el diseño inicial: el selector de tres modos de análisis y la pestaña «Jugadores», que se retiraron en la versión final.*
+
 ## 5 · Tecnologías
 
 | Capa | Tecnologías |
