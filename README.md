@@ -11,7 +11,7 @@ consultarlo sin conexión.
 
 ## Autores
 
-Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para el reparto).
+Aridane Miranda Domínguez · Erick Justo Sosa — **Grupo 17** (reparto de tareas en la memoria, apartado 8).
 
 ## Funcionalidad
 
