@@ -1,129 +1,215 @@
-# Pitch Vision
+# Pitch Vision · Análisis de fútbol a partir de vídeo
 
-Aplicación Android nativa que analiza **vídeos de fútbol**: a partir de un vídeo obtiene un
-**minimapa** animado con la posición de los jugadores, **estadísticas** (distancia, velocidad,
-sprints, posesión, compacidad) y **mapas de calor**. Proyecto final de *Programación de
-Aplicaciones Móviles Nativas* (4.º Ingeniería Informática, ULPGC).
+**Aplicación Android nativa** que convierte un vídeo de un partido en un **minimapa animado**, **estadísticas por equipo** y **mapas de calor**.
 
-El análisis de vídeo se ejecuta en un **servicio Python** con modelos preentrenados (el móvil no entrena ni ejecuta modelos)
-incluido en `backend/`; el móvil sube el vídeo, sigue el progreso y guarda el resultado para
-consultarlo sin conexión.
+Proyecto final de *Programación de Aplicaciones Móviles Nativas* · 4.º Ingeniería Informática · ULPGC · **Grupo 17**
 
-## Autores
+<p align="center">
+  <img src="docs/img/demo_minimapa.gif" width="640" alt="Minimapa animado de un partido analizado">
+</p>
 
-Aridane Miranda Domínguez · Erick Justo Sosa — **Grupo 17** (reparto de tareas en la memoria, apartado 8).
+*Figura 1 · Minimapa de un partido real analizado con la app ([ver vídeo MP4](docs/demo/minimapa.mp4)).*
 
-## Funcionalidad
+## 1 · Resumen
 
-- Cuentas locales (registro e inicio de sesión) y acceso con **Google** y **Microsoft**; sesión persistente.
-- **Historial** de análisis con estado (progreso, listo, error), borrado y consulta **sin conexión**.
-- **Nuevo análisis**: selector de vídeo del sistema (sin permisos) y nombre. Un único tipo de análisis: vídeo de cámara fija con el campo entero visible (la pantalla explica cómo grabarlo).
-- **Resultado** con tres pestañas: minimapa con reproducción, comparativa de equipos y mapas de calor por equipo. No hay estadísticas por jugador: desde un dron el seguimiento individual no es fiable (los puntos del minimapa son anónimos).
-- El análisis **continúa en segundo plano** y se reanuda al reabrir la app.
-- **Ajustes** para configurar y probar la dirección del servidor.
+- **Qué hace:** a partir de un vídeo grabado desde un dron cenital quieto, sitúa a cada jugador en un campo de 105 × 68 m y calcula cómo se mueve cada equipo.
+- **Cómo:** el móvil sube el vídeo a un **servicio Python propio** (`backend/`), que detecta a los jugadores con un modelo preentrenado (**YOLO26s‑VisDrone** en ONNX), calibra el campo por sus líneas blancas y los sigue. **Funciona en CPU, sin GPU ni PyTorch.**
+- **Resultado:** el móvil sigue el progreso, guarda el resultado en **Room** y lo muestra en tres pestañas: **minimapa**, **comparativa de equipos** y **mapas de calor**. Se puede **consultar sin conexión**.
+- **Sin vídeo ni servidor:** el botón *«¿No tienes un vídeo? Ver un ejemplo»* abre un resultado incluido en la app, marcado como datos simulados.
+- **Calidad:** arquitectura en capas (MVVM + repositorio), corrutinas sin bloquear la interfaz, **52 tests unitarios** en la app y **49 tests** en el backend.
 
-| Uso | Entrada | Qué hace |
-| --- | --- | --- |
-| **Análisis de vídeo** | Vídeo real de **dron cenital quieto** con el campo entero visible | El servidor detecta a los jugadores con un **YOLO26s preentrenado con VisDrone (ONNX)**, calibra el campo por sus líneas blancas, los proyecta con una homografía y los sigue. **Funciona en CPU, sin PyTorch.** No detecta el balón (sin posesión). Hay también un modo de cámara lateral con YOLOX-s |
-| **Ver un ejemplo** | Ninguna | Botón «¿No tienes un vídeo? Ver un ejemplo» en *Nuevo análisis*: abre un resultado ya calculado e incluido en la app (datos simulados, se marca como tal). No necesita servidor ni internet |
+## 2 · Autores
 
-El backend conserva además un adaptador experimental `gamestate` (retransmisión de TV con SoccerNet, requiere GPU) y un
-motor `demo` que usan las pruebas; la app no los ofrece.
-## Capturas
 
-⚠ COMPLETAR: añade capturas reales en `docs/img/` (historial, nuevo análisis, minimapa, equipos, calor).
-Ilustración del resultado (render del motor demo):
+| Aridane Miranda Domínguez
+| Erick Justo Sosa
 
-![Minimapa](docs/img/minimapa.png)
+  Grupo 17
 
-## Tecnologías
 
-Kotlin 2.2 · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room 2.8 (v2 con migración) ·
-DataStore · Corrutinas y Flow · OkHttp 4.12 · Credential Manager y MSAL (acceso social) ·
-Backend: Python · FastAPI · OpenCV · onnxruntime · modelos preentrenados YOLO26s‑VisDrone y YOLOX‑s (ONNX).
+## 3 · Funcionalidades
 
-## Arquitectura
+| Pantalla | Qué permite |
+|:--|:--|
+| Acceso y registro | Cuentas locales con validación en vivo, y acceso con **Google** y **Microsoft**. La sesión se mantiene al cerrar la app. |
+| Historial | Lista de análisis con su estado (en curso con progreso, listo o error), borrado y consulta **sin conexión**. |
+| Nuevo análisis | Selector de vídeo del sistema (**sin permisos**), nombre editable y consejos para grabar el vídeo. |
+| Resultado | **Minimapa** con reproducción, **comparativa de equipos** y **mapas de calor** por equipo. |
+| Ajustes | Dirección del servidor con botón **«Probar conexión»**, que indica el motivo si falla. |
+| Cuenta | Perfil, método de acceso y cierre de sesión con confirmación. |
 
-```
-ui (Compose) → viewmodel (StateFlow) → domain (modelos, AnalysisRepository, errores)
-                                              ↑
-              data (Room · DataStore · OkHttp) ──HTTP/JSON──► backend (FastAPI + motores)
-```
+| Modo de uso | Entrada | Qué hace |
+|:--|:--|:--|
+| **Análisis de vídeo** | Vídeo real de **dron cenital quieto** con el campo entero visible | El servidor detecta y sigue a los jugadores y devuelve posiciones en metros. No detecta el balón, así que no hay posesión. |
+| **Ver un ejemplo** | Ninguna | Abre un resultado ya calculado e incluido en la app. No necesita servidor ni internet. |
 
-```
-app/src/main/java/com/example/pitchvision
-├── data       analysis/ auth/ local/ remote/
-├── di         AppContainer (inyección manual)
-├── domain     analysis/ auth/ model/
-├── navigation PitchVisionNavHost
-├── ui         account/ analysis/ auth/ components/ settings/ theme/
-└── viewmodel
-backend/       app/main.py · app/stats.py · app/engines/ · tests/
-docs/          memoria.md · Memoria_PitchVision.pdf · DEMO.md · PLANIFICACION.md
-```
+El análisis **continúa en segundo plano** y se reanuda al volver a abrir la app. No hay estadísticas por jugador: desde un dron el seguimiento individual no es fiable, así que los puntos del minimapa son anónimos.
 
-Detalle y justificación en la memoria (`docs/Memoria_PitchVision.pdf`).
+## 4 · Capturas
 
-## Requisitos y versiones
+<p align="center">
+  <img src="docs/img/capturas/01_inicio_sesion.png" width="260" alt="Inicio de sesión">
+  &nbsp;&nbsp;
+  <img src="docs/img/capturas/02_registro.png" width="260" alt="Registro">
+</p>
 
-- Android Studio con AGP 9.5.3, Kotlin 2.2.10, Gradle Wrapper 9.7.1 (incluido), JDK del IDE.
-- Android SDK 37, `minSdk` 24.
-- Backend: Python 3.10 o superior.
+*Figura 2 · Inicio de sesión y registro, con acceso local, Google y Microsoft.*
 
-## Compilación y ejecución
+<p align="center">
+  <img src="docs/img/capturas/03_historial.png" width="260" alt="Historial de análisis">
+  &nbsp;&nbsp;
+  <img src="docs/img/capturas/04_nuevo_analisis.png" width="260" alt="Nuevo análisis">
+</p>
 
-**1. Backend (sin GPU):**
+*Figura 3 · Historial de análisis y pantalla de nuevo análisis, con las indicaciones para grabar el vídeo.*
+
+<p align="center">
+  <img src="docs/img/capturas/05_minimapa.png" width="260" alt="Pestaña Minimapa">
+  &nbsp;&nbsp;
+  <img src="docs/img/capturas/06_equipos.png" width="260" alt="Pestaña Equipos">
+</p>
+
+*Figura 4 · Resultado de un análisis real: minimapa con reproducción y comparativa de equipos.*
+
+<p align="center">
+  <img src="docs/img/capturas/07_calor_equipo_a.png" width="260" alt="Mapa de calor del Equipo A">
+  &nbsp;&nbsp;
+  <img src="docs/img/capturas/08_calor_equipo_b.png" width="260" alt="Mapa de calor del Equipo B">
+</p>
+
+*Figura 5 · Mapas de calor de cada equipo.*
+
+<p align="center">
+  <img src="docs/img/capturas/09_cuenta_tema_claro.png" width="260" alt="Cuenta con tema claro">
+  &nbsp;&nbsp;
+  <img src="docs/img/capturas/10_cuenta_tema_oscuro.png" width="260" alt="Cuenta con tema oscuro">
+</p>
+
+*Figura 6 · Pantalla de cuenta con el tema claro y el oscuro del sistema.*
+
+## 5 · Resultado de ejemplo
+
+Valores de la pestaña *Equipos* para el análisis de la Figura 4, un clip de 8 s grabado con dron cenital:
+
+| Métrica | Equipo A | Equipo B |
+|:--|--:|--:|
+| Distancia recorrida | 0,21 km | 0,12 km |
+| Posesión | — | — |
+| Anchura media del bloque | 64,7 m | 38,5 m |
+| Longitud media del bloque | 57,1 m | 53,4 m |
+
+La posesión aparece como «—» porque el detector cenital no detecta el balón: la app lo indica en lugar de inventar el dato. Son valores de un clip corto de prueba; su precisión con partidos completos aún no se ha medido frente a una verdad terreno.
+
+## 6 · Tecnologías
+
+| Capa | Tecnologías |
+|:--|:--|
+| Interfaz | Kotlin 2.2 · Jetpack Compose · Material 3 · Navigation Compose |
+| Estado y asincronía | MVVM · `StateFlow` · corrutinas y `Flow` |
+| Datos | Room 2.8 (esquema v2 con migración) · DataStore Preferences |
+| Red | OkHttp 4.12 · `org.json` |
+| Autenticación | Credential Manager (Google) · MSAL (Microsoft) · PBKDF2‑HMAC‑SHA256 |
+| Pruebas | JUnit 4 · `kotlinx-coroutines-test` · pytest |
+| Backend | Python · FastAPI · OpenCV · onnxruntime · YOLO26s‑VisDrone y YOLOX‑s (ONNX) |
+
+## 7 · Arquitectura
+
+
+| Capa | Responsabilidad |
+|:--|:--|
+| `ui` | Pinta el estado y emite eventos; sin lógica de negocio. |
+| `viewmodel` | Mantiene el estado de cada pantalla como `StateFlow` y sobrevive a las rotaciones. |
+| `domain` | Modelos, contratos y reglas puras, sin dependencias de Android. |
+| `data` | Orquesta Room, red y preferencias. **Room es la única fuente de verdad**: la interfaz observa la base de datos y la red solo la escribe. |
+| `backend` | Ejecuta los modelos y calcula las estadísticas como funciones puras. |
+
+La inyección de dependencias es manual (`AppContainer`): el grafo es pequeño y un framework añadiría configuración sin beneficio.
+
+## 8 · Requisitos y versiones
+
+| Herramienta | Versión |
+|:--|:--|
+| Android Studio | Con soporte para AGP 9.5.3 (probado con 2026.2.3) |
+| Android Gradle Plugin | 9.5.3 |
+| Kotlin | 2.2.10 |
+| Gradle Wrapper | 9.7.1 (incluido) |
+| JDK para Gradle | 25, con `jlink` (Gradle lo descarga si hace falta) |
+| Android SDK | `compileSdk` y `targetSdk` 37 · `minSdk` 24 (Android 7.0) |
+| Python (backend) | 3.10 o superior (probado con 3.13) |
+
+## 9 · Compilación y ejecución
+
+**1. Backend (sin GPU)**
 
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m app.tools.descargar_modelo                # modelo preentrenado de detección (36 MB, una vez)
-python -m pytest                                    # 49 tests (incluye un vídeo .mp4 de extremo a extremo)
+python -m app.tools.descargar_modelo                # modelo de detección (36 MB, una vez)
+python -m pytest                                    # 49 tests
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-**2. App:**
+En Windows basta con hacer doble clic en `backend/iniciar_backend.bat`, que crea el entorno e instala lo necesario.
+
+**2. App**
 
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ```
 
-o abrir el proyecto en Android Studio y ejecutar `app` en un emulador/dispositivo con Android 7.0+.
-En el emulador el servidor es `http://localhost:8000` (valor por defecto) y requiere redirigir el puerto una vez por
-sesión del emulador: `adb reverse tcp:8000 tcp:8000` (en Windows,
-`& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8000 tcp:8000`). Alternativa sin `adb`:
-`http://10.0.2.2:8000`, que depende de que el firewall del PC permita el puerto 8000. En un móvil físico, la IP
-del PC en la red local, configurada en **Ajustes**. Si «Probar conexión» falla, el mensaje indica el motivo (por ejemplo
-`HTTP 404` o el error de red).
+También se puede abrir el proyecto en Android Studio y ejecutar `app` en un emulador o dispositivo con Android 7.0 o superior.
 
-**Si la app no conecta con el servidor** (comprobaciones en orden):
+**3. Conectar la app con el servidor**
 
-1. La ventana de `iniciar_backend.bat` sigue abierta y `http://localhost:8000/api/health` responde en el navegador del PC.
-2. En el emulador, `adb reverse --list` muestra `tcp:8000` (repite el `adb reverse` tras reiniciar el emulador) y
-   Ajustes contiene solo `http://localhost:8000`, sin `/api/health` ni espacios.
-3. Con `10.0.2.2` o con un móvil físico, el firewall de Windows debe permitir el puerto 8000:
-   `netsh advfirewall firewall add rule name="PitchVision" dir=in action=allow protocol=TCP localport=8000`
-   (PowerShell como administrador). El móvil y el PC deben estar en la misma red, sin aislamiento de clientes. Guía de demo y pruebas en [`docs/DEMO.md`](docs/DEMO.md).
+| Dispositivo | Dirección en Ajustes | Requisito |
+|:--|:--|:--|
+| Emulador (recomendado) | `http://localhost:8000` (por defecto) | `adb reverse tcp:8000 tcp:8000` una vez por sesión del emulador |
+| Emulador sin `adb` | `http://10.0.2.2:8000` | El firewall del PC debe permitir el puerto 8000 |
+| Móvil físico | IP del PC en la red local | Misma red Wi‑Fi y puerto 8000 abierto en el firewall |
 
-En Windows basta con hacer doble clic en `backend/iniciar_backend.bat` (crea el entorno e instala lo necesario).
+En Windows: `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8000 tcp:8000`.
 
-**Analizar un vídeo real:** el vídeo debe tener la cámara quieta y el campo completo visible.
-Antes de subirlo puedes comprobar que el campo se calibra bien:
+**4. Analizar un vídeo real**
+
+El vídeo debe tener la cámara quieta y el campo completo visible. Antes de subirlo se puede comprobar la calibración:
 
 ```bash
 cd backend
-python -m app.tools.calibrar mi_partido.mp4     # escribe calibracion.jpg (campo detectado + vista cenital)
+python -m app.tools.calibrar mi_partido.mp4     # genera calibracion.jpg (campo detectado + vista cenital)
 ```
 
-Si las esquinas no son correctas, defínelas a mano con `PITCH_CORNERS` (véase [`backend/README.md`](backend/README.md)).
-El motor `gamestate` (retransmisión de TV) requiere GPU y no se ha podido validar en el entorno de desarrollo.
+Si las esquinas no son correctas, se pueden fijar a mano con `PITCH_CORNERS` (véase [`backend/README.md`](backend/README.md)). La guía completa de demostración está en [`docs/DEMO.md`](docs/DEMO.md).
 
-## Configuración de Google y Microsoft
+**Solución de problemas**
 
-Los identificadores de cliente OAuth **no se versionan**. Se leen desde `local.properties`
-(ignorado por Git, junto al archivo del SDK):
+| Síntoma | Causa y solución |
+|:--|:--|
+| «Probar conexión» falla | El mensaje indica el motivo. Comprueba que `http://localhost:8000/api/health` responde en el PC, que `adb reverse --list` muestra `tcp:8000` y que en Ajustes solo está `http://localhost:8000`. |
+| `jlink executable … does not exist` | Gradle está usando un Java incompleto, por ejemplo el de la extensión de Java de VS Code. `gradle.properties` incluye `org.gradle.java.installations.auto-detect=false` para que Gradle use su propio JDK. Ejecuta `./gradlew --stop` y vuelve a sincronizar. |
+| La app se queda en el icono o el emulador en negro | Fallo de la aceleración gráfica del emulador. En *Device Manager → Edit → Graphics*, elige **Software**, o arráncalo con `emulator -avd <nombre> -gpu swiftshader_indirect`. |
+
+## 10 · Pruebas
+
+| Suite | Tests | Qué cubre |
+|:--|--:|:--|
+| `AuthValidatorTest` | 8 | Validación de nombre, correo y contraseña |
+| `PasswordHasherTest` | 7 | Hash PBKDF2 con sal y verificación |
+| `ResultParserTest` | 4 | Lectura del JSON del resultado, valores nulos y JSON dañado |
+| `ServerUrlTest` | 2 | Direcciones del servidor válidas e inválidas |
+| `ResultViewModelTest` | 7 | Estados cargando, no encontrado, procesando, listo y fallido |
+| `NewAnalysisViewModelTest` | 11 | Envío del vídeo, errores de conexión y formato, subida en curso y ejemplo |
+| `AuthViewModelTest` | 9 | Sesión, validación, credenciales incorrectas, registro y cierre de sesión |
+| `AnalysisListViewModelTest` | 4 | Historial, reanudación de análisis pendientes y borrado |
+| **App (total)** | **52** | `./gradlew :app:testDebugUnitTest` |
+| **Backend** | **49** | `cd backend && python -m pytest` |
+
+Los tests de ViewModel usan repositorios falsos en memoria, sin red ni base de datos. Los del backend cubren estadísticas, API, seguimiento, calibración y el motor cenital, con un vídeo `.mp4` de extremo a extremo. Los casos manuales y los dispositivos probados están en la memoria (apartado 7).
+
+## 11 · Configuración de Google y Microsoft
+
+Los identificadores de cliente OAuth **no se versionan**. Se leen desde `local.properties`, que Git ignora:
 
 ```properties
 sdk.dir=...
@@ -131,73 +217,65 @@ GOOGLE_WEB_CLIENT_ID=1234567890-abc...apps.googleusercontent.com
 MICROSOFT_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
 
-Sin estas claves la aplicación funciona con cuentas locales; los botones sociales muestran un
-error explicativo hasta que se configuren.
+Sin estas claves la app funciona con cuentas locales, y los botones de Google y Microsoft muestran un error explicativo.
 
-### Google
+**Google**
 
-1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials) crea un
-   **ID de cliente OAuth de tipo "Aplicación web"**. Credential Manager devuelve un ID token y
-   el `aud` debe ser ese cliente web, por eso se usa el identificador web y no el de Android.
-2. Crea también un **cliente de Android** con el nombre de paquete `com.example.pitchvision` y
-   la huella SHA-1 de la firma de depuración:
-
-   ```bash
-   ./gradlew signingReport
-   ```
-
-   Copia la SHA-1 de la variante `debug` (y añade la de release si publicas la app).
+1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crea un **ID de cliente OAuth de tipo «Aplicación web»**. Credential Manager devuelve un ID token cuyo `aud` debe ser ese cliente web, por eso se usa el identificador web y no el de Android.
+2. Crea también un **cliente de Android** con el paquete `com.example.pitchvision` y la huella SHA‑1 de la firma de depuración, que se obtiene con `./gradlew signingReport`.
 3. Copia el identificador del cliente **web** en `GOOGLE_WEB_CLIENT_ID`.
 
-### Microsoft
+**Microsoft**
 
-1. Registra una aplicación en [Azure Portal](https://portal.azure.com) → *Microsoft Entra ID*
-   → *Registros de aplicaciones*.
-2. En *Autenticación* añade la plataforma **Android** con el nombre de paquete
-   `com.example.pitchvision`, la SHA-1 anterior y la URI de redirección
-   `msal<client-id>://auth`, sustituyendo `<client-id>` por el identificador de la aplicación
-   (por ejemplo `msal00000000-0000-0000-0000-000000000000://auth`).
-3. Copia el *Application (client) ID* en `MICROSOFT_CLIENT_ID`. La aplicación usa la autoridad
-   `https://login.microsoftonline.com/common` y el permiso `User.Read`.
+1. Registra una aplicación en [Azure Portal](https://portal.azure.com) → *Microsoft Entra ID* → *Registros de aplicaciones*.
+2. En *Autenticación*, añade la plataforma **Android** con el paquete `com.example.pitchvision`, la SHA‑1 anterior y la URI de redirección `msal<client-id>://auth` (por ejemplo `msal00000000-0000-0000-0000-000000000000://auth`).
+3. Copia el *Application (client) ID* en `MICROSOFT_CLIENT_ID`. La app usa la autoridad `https://login.microsoftonline.com/common` y el permiso `User.Read`.
 
-La URI de redirección se inyecta en el manifiesto como `microsoftAuthScheme`, de modo que el
-esquema siempre coincide con el cliente configurado.
+La URI de redirección se inyecta en el manifiesto como `microsoftAuthScheme`, así que el esquema siempre coincide con el cliente configurado.
 
-## Servicios y recursos
+## 12 · Servicios, recursos y licencias
 
-| Servicio / recurso | Uso | Configuración |
-| --- | --- | --- |
-| Servicio de análisis propio (`backend/`) | Procesar vídeos | URL en Ajustes de la app; sin credenciales |
-| Google Identity / Microsoft Entra | Acceso social | `local.properties` (no versionado) |
-| **YOLO26s‑VisDrone** (Ultralytics, `betty0/uav-traffic-vision` en Hugging Face; pesos entrenados con VisDrone, solo uso académico) en ONNX | Motor `topview`, vista cenital (por defecto): detección de jugadores desde un dron (modelo preentrenado, sin reentrenar) | Se descarga con `python -m app.tools.descargar_modelo` (SHA-256 verificado) |
-| **YOLOX-s** (Megvii, Apache 2.0), pesos COCO en ONNX | Motor `topview`, vista lateral (`VIEW=side`): jugadores y balón (modelo preentrenado, sin reentrenar) | Se descarga con `python -m app.tools.descargar_modelo` (SHA-256 verificado) |
-| OpenCV (Apache 2.0) | Lectura de vídeo, ejecución del modelo ONNX (DNN) y geometría | `backend/requirements.txt` |
-| SoccerNet `sn-gamestate` (opcional) | Motor `gamestate` (retransmisión, requiere GPU) | Variables de entorno de `backend/README.md` |
+| Servicio o recurso | Uso | Configuración |
+|:--|:--|:--|
+| Servicio de análisis propio (`backend/`) | Procesar los vídeos | URL en Ajustes; sin credenciales |
+| Google Identity · Microsoft Entra | Acceso social | `local.properties` (no versionado) |
+| **YOLO26s‑VisDrone** (Ultralytics; pesos de `betty0/uav-traffic-vision` en Hugging Face, entrenados con VisDrone, solo uso académico) | Detección de jugadores desde dron, sin reentrenar | `python -m app.tools.descargar_modelo` (SHA‑256 verificado) |
+| **YOLOX‑s** (Megvii, Apache 2.0; pesos COCO, CC BY 4.0) | Modo de cámara lateral (`VIEW=side`): jugadores y balón | Ídem |
+| OpenCV (Apache 2.0) | Lectura de vídeo, geometría y calibración | `backend/requirements.txt` |
+| SoccerNet `sn-gamestate` (opcional) | Motor experimental `gamestate` para retransmisiones; requiere GPU y no se ha validado | Variables de entorno de `backend/README.md` |
 
-Ningún secreto se versiona. Los modelos y datasets tienen sus propias licencias (YOLOX: Apache 2.0; los pesos están entrenados con COCO, CC BY 4.0;
-los datos de SoccerNet y SoccerTrack, sus condiciones de uso). Los iconos son de Material Icons (Apache 2.0)
-y las ilustraciones de `docs/img` son propias.
+Ningún secreto se versiona. Las librerías de Jetpack y OkHttp tienen licencia Apache 2.0, y los iconos son de Material Icons (Apache 2.0). Las capturas y figuras de `docs/img` son propias. Los datos de SoccerNet y SoccerTrack tienen sus propias condiciones de uso.
 
-## Cuentas locales y datos
+## 13 · Datos y privacidad
 
-- Room: `users` (un perfil por correo) y `analyses` (historial; el resultado completo como JSON).
-- Contraseñas con `PBKDF2-HMAC-SHA256`, sal aleatoria de 16 bytes y 120 000 iteraciones.
-- DataStore: identificador de sesión y dirección del servidor.
-- El vídeo no se conserva: el servidor lo borra al terminar y el móvil solo guarda el resultado.
+| Dato | Dónde se guarda |
+|:--|:--|
+| Cuentas de usuario | Room, tabla `users`. Contraseñas con PBKDF2‑HMAC‑SHA256, sal aleatoria de 16 bytes y 120 000 iteraciones. |
+| Historial y resultados | Room, tabla `analyses`; el resultado completo se guarda como JSON. |
+| Sesión y URL del servidor | DataStore Preferences |
+| Vídeo | **No se conserva**: el servidor lo borra al terminar y el móvil solo guarda el resultado. |
 
-## Pruebas
+## 14 · Limitaciones conocidas
 
-```bash
-./gradlew :app:testDebugUnitTest      # validación, hash, parser JSON, URL del servidor
-cd backend && python -m pytest        # 49 tests: estadísticas, API, seguimiento, calibración y motor cenital
+1. **Cámara fija y campo completo.** El motor cenital usa una única homografía para todo el vídeo y rechaza los vídeos con la cámara en movimiento.
+2. **Sin balón ni posesión** en vista cenital, porque el modelo no tiene esa clase.
+3. **Jugadores anónimos.** No se identifican dorsales ni hay estadísticas por jugador.
+4. **Tráfico HTTP sin cifrar** con el servidor durante el desarrollo; en producción haría falta HTTPS y autenticación del servidor.
+5. **Rendimiento.** En CPU, un vídeo 4K tarda unos 6 s por muestra, así que se recomiendan clips de 10 a 20 s.
+
+## Anexo · Estructura del repositorio
+
+```text
+app/src/main/java/com/example/pitchvision
+├── data        analysis/ auth/ local/ remote/
+├── di          AppContainer (inyección manual)
+├── domain      analysis/ auth/ model/
+├── navigation  PitchVisionNavHost
+├── ui          account/ analysis/ auth/ components/ settings/ theme/
+└── viewmodel
+app/src/test    tests unitarios (validación, hash, parser, URL y ViewModels)
+backend/        app/main.py · app/stats.py · app/engines/ · tests/
+docs/           memoria · DEMO.md · PLANIFICACION.md · img/ · demo/
 ```
 
-## Notas
-
-- El proyecto vive en una ruta con caracteres no ASCII (`...\4º\PAMN`). AGP 9 lo bloquea por
-  defecto y por eso `gradle.properties` define `android.overridePathCheck=true`. Además,
-  Gradle 9.6 escribía el *classpath* de los procesos de test en UTF-8 mientras la JVM de
-  Windows lo leía con la página de códigos ANSI, lo que rompía `testDebugUnitTest`; el wrapper
-  usa **9.7.1**, que ya escribe ese archivo con la codificación nativa.
-- `android.disallowKotlinSourceSets=false` es necesario para que KSP registre las fuentes
-  generadas por Room con el soporte de Kotlin integrado de AGP 9.
+**Notas de compilación.** AGP 9 bloquea por defecto las rutas con caracteres no ASCII (por ejemplo «4º»), y el proyecto se ha desarrollado en una; por eso `gradle.properties` define `android.overridePathCheck=true`. `android.disallowKotlinSourceSets=false` es necesario para que KSP registre las fuentes generadas por Room con el soporte de Kotlin integrado de AGP 9.
