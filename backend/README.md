@@ -15,8 +15,9 @@ python -m pytest                                    # 49 tests (incluye un víde
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Desde el emulador Android el servidor es `http://10.0.2.2:8000`; desde un móvil físico,
-la IP del PC en la red local.
+Desde el emulador Android el servidor es `http://localhost:8000` tras ejecutar
+`adb reverse tcp:8000 tcp:8000` (alternativa: `http://10.0.2.2:8000`, si el firewall permite el puerto 8000);
+desde un móvil físico, la IP del PC en la red local.
 
 ## API
 

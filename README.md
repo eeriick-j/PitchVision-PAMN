@@ -91,8 +91,21 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 o abrir el proyecto en Android Studio y ejecutar `app` en un emulador/dispositivo con Android 7.0+.
-En el emulador el servidor es `http://10.0.2.2:8000` (valor por defecto); en un móvil físico, la IP
-del PC en la red local, configurada en **Ajustes**. Guía de demo y pruebas en [`docs/DEMO.md`](docs/DEMO.md).
+En el emulador el servidor es `http://localhost:8000` (valor por defecto) y requiere redirigir el puerto una vez por
+sesión del emulador: `adb reverse tcp:8000 tcp:8000` (en Windows,
+`& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8000 tcp:8000`). Alternativa sin `adb`:
+`http://10.0.2.2:8000`, que depende de que el firewall del PC permita el puerto 8000. En un móvil físico, la IP
+del PC en la red local, configurada en **Ajustes**. Si «Probar conexión» falla, el mensaje indica el motivo (por ejemplo
+`HTTP 404` o el error de red).
+
+**Si la app no conecta con el servidor** (comprobaciones en orden):
+
+1. La ventana de `iniciar_backend.bat` sigue abierta y `http://localhost:8000/api/health` responde en el navegador del PC.
+2. En el emulador, `adb reverse --list` muestra `tcp:8000` (repite el `adb reverse` tras reiniciar el emulador) y
+   Ajustes contiene solo `http://localhost:8000`, sin `/api/health` ni espacios.
+3. Con `10.0.2.2` o con un móvil físico, el firewall de Windows debe permitir el puerto 8000:
+   `netsh advfirewall firewall add rule name="PitchVision" dir=in action=allow protocol=TCP localport=8000`
+   (PowerShell como administrador). El móvil y el PC deben estar en la misma red, sin aislamiento de clientes. Guía de demo y pruebas en [`docs/DEMO.md`](docs/DEMO.md).
 
 En Windows basta con hacer doble clic en `backend/iniciar_backend.bat` (crea el entorno e instala lo necesario).
 
@@ -176,7 +189,7 @@ y las ilustraciones de `docs/img` son propias.
 
 ```bash
 ./gradlew :app:testDebugUnitTest      # validación, hash, parser JSON, URL del servidor
-cd backend && python -m pytest        # estadísticas y API (12 tests)
+cd backend && python -m pytest        # 49 tests: estadísticas, API, seguimiento, calibración y motor cenital
 ```
 
 ## Notas

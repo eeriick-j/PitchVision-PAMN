@@ -21,7 +21,7 @@ ya realizado; adáptala al reparto real del equipo y enlázala en la memoria (ap
 | Implementación | Backend: adaptadores SoccerNet (gamestate) y cenital (topview) |
 | Implementación | App: Room v2, repositorio y sondeo en segundo plano |
 | Implementación | App: pantallas de historial y nuevo análisis |
-| Implementación | App: pantalla de resultado (minimapa, equipos, jugadores, calor) |
+| Implementación | App: pantalla de resultado (minimapa, equipos, calor) |
 | Implementación | App: ajustes del servidor |
 | Pruebas | Validar motores reales con GPU en un clip de SoccerNet-GSR |
 | Pruebas | Ejecutar los casos manuales A1–A10 y registrar evidencias |

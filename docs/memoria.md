@@ -24,7 +24,7 @@ Programación de Aplicaciones Móviles Nativas · Trabajo final · 4.º Ingenier
 
 ## 1 Introducción y objetivos
 
-**Pitch Vision** es una aplicación Android nativa que convierte un vídeo de fútbol en información táctica y física: un **minimapa** animado con la posición de cada jugador, **estadísticas** por jugador y por equipo (distancia, velocidad, sprints, posesión, compacidad) y **mapas de calor**.
+**Pitch Vision** es una aplicación Android nativa que convierte un vídeo de fútbol en información táctica y física: un **minimapa** animado con la posición de los jugadores (anónimos), **estadísticas por equipo** (distancia, posesión cuando se detecta el balón, compacidad) y **mapas de calor por equipo**. El servidor calcula además velocidad y sprints por jugador, pero la app no los muestra (véase el apartado 6).
 
 **Necesidad.** El análisis de rendimiento con datos de posición está reservado a clubes con sistemas ópticos o GPS costosos. Un entrenador de base, un analista aficionado o un jugador solo disponen de un vídeo. La aplicación acerca esa información usando modelos de visión por computador públicos del ecosistema **SoccerNet** (reconstrucción del estado de juego en retransmisiones) y un enfoque cenital tipo **SoccerTrack** (vídeo de dron u ojo de pez).
 
@@ -53,7 +53,7 @@ Programación de Aplicaciones Móviles Nativas · Trabajo final · 4.º Ingenier
 | RF4 | El procesamiento continúa aunque se salga de la pantalla o se cierre la app, y se reanuda al volver. | Manual A4 |
 | RF5 | El resultado muestra un minimapa con reproducción (play/pausa/deslizador). | Manual A3 |
 | RF6 | El resultado muestra estadísticas por equipo (distancia, posesión si hay balón, anchura/longitud del bloque) y mapas de calor por equipo. La app **no muestra estadísticas por jugador**: el servidor las calcula, pero desde un dron el seguimiento individual no es fiable (cruces de identidad). | Tests B7 |
-| RF7 | El resultado muestra mapas de calor por equipo y por jugador. | Manual A3 |
+| RF7 | El resultado muestra mapas de calor por equipo (la vista por jugador se retiró; véase RF6). | Manual A3 |
 | RF8 | Los análisis terminados se guardan y se consultan sin conexión; se pueden eliminar. | Manual A5, A8 |
 | RF9 | El usuario configura la dirección del servidor y puede probar la conexión. | Manual A7; test `ServerUrlTest` |
 
@@ -70,7 +70,7 @@ Programación de Aplicaciones Móviles Nativas · Trabajo final · 4.º Ingenier
 
 ### Historias de usuario (resumen)
 
-- *Como entrenador quiero subir el vídeo de mi partido para ver cuánto corrió cada jugador.*
+- *Como entrenador quiero subir el vídeo de mi partido para ver cuánto corrió cada equipo.*
 - *Como analista quiero ver el mapa de calor de un equipo para comprobar si jugó abierto por bandas.*
 - *Como usuario quiero que el análisis siga aunque cierre la app, porque tarda minutos.*
 
@@ -91,8 +91,8 @@ Splash ─► Auth ──(sesión)──► Historial ──► Nuevo análisis 
 | Acceso / Registro | Formularios con validación en vivo y botones de Google y Microsoft. |
 | Historial | Lista de análisis con fecha, modo y estado (barra de progreso, «Listo» o error). Botón flotante «Nuevo análisis». Estado vacío y de carga. |
 | Nuevo análisis | Selector de vídeo (selector de fotos del sistema, sin permisos), nombre editable, consejos para grabar el vídeo (cámara quieta, campo entero visible, buena resolución), botón con indicador de subida, errores en línea y el enlace «¿No tienes un vídeo? Ver un ejemplo». Se eliminó el selector de modos: elegir un motor es una decisión técnica que el usuario no debe tomar. |
-| Resultado | Cuatro pestañas: **Minimapa** (campo a escala, reproducción), **Equipos** (barras comparativas), **Jugadores** (ordenables; al pulsar, mapa de calor del jugador) y **Calor** (por equipo). Insignia «Datos simulados» en modo demo. |
-| Ajustes | Dirección del servidor, «Probar conexión» y «Guardar». |
+| Resultado | Tres pestañas: **Minimapa** (campo a escala, reproducción), **Equipos** (barras comparativas) y **Calor** (por equipo). No hay pestaña de jugadores. Insignia «Datos simulados» en modo demo. |
+| Ajustes | Dirección del servidor (por defecto `http://localhost:8000`; se descarta cualquier ruta que se pegue), «Probar conexión» (si falla, muestra el motivo) y «Guardar». |
 | Cuenta | Perfil, método de acceso y cierre de sesión con confirmación. |
 
 **Decisiones de interacción.**
@@ -158,7 +158,7 @@ Se adopta **MVVM con patrón repositorio** sobre una arquitectura **cliente–se
 - **Migración 1→2** escrita a mano (`CREATE TABLE`), de modo que actualizar la app conserva las cuentas ya creadas.
 - No se usa clave foránea hacia `users` para mantener simple la migración; el aislamiento por usuario se garantiza filtrando por `user_id`.
 
-**Modelo del resultado (JSON de la API).** Coordenadas en metros con origen en la esquina superior izquierda (105 × 68). Equipos: distancia, posesión (`null` si no hay balón), anchura/longitud media, rejilla de calor 14 × 21 (celdas de 5 m, normalizada 0–1). Jugadores: distancia, velocidades, sprints y rejilla propia. Cuadros: `{t, p:[[id,equipo,x,y]], b:[x,y]|null}` a 5 fps.
+**Modelo del resultado (JSON de la API).** Coordenadas en metros con origen en la esquina superior izquierda (105 × 68). Equipos: distancia, posesión (`null` si no hay balón), anchura/longitud media, rejilla de calor 14 × 21 (celdas de 5 m, normalizada 0–1). Jugadores: distancia, velocidades, sprints y rejilla propia (el servidor los calcula, pero la app no los muestra). Cuadros: `{t, p:[[id,equipo,x,y]], b:[x,y]|null}` a 5 fps.
 
 **Estadísticas** (`backend/app/stats.py`): media móvil de 3 muestras para suavizar la detección; velocidades superiores a 12 m/s se descartan como saltos de identidad; sprint = tramo continuo ≥ 25 km/h; posesión = porcentaje de muestras con balón en que el jugador más cercano (≤ 3 m) es de cada equipo.
 
@@ -188,7 +188,7 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 ### Programación asíncrona
 
 - **Corrutinas y Flow.** Room devuelve `Flow`; el repositorio los transforma con `map` y `flowOn(Dispatchers.Default)` para analizar el JSON fuera del hilo principal.
-- **Red.** `Call.await()` envuelve `enqueue` en `suspendCancellableCoroutine` y cancela la llamada si se cancela la corrutina. La subida se hace en *streaming* desde el `ContentResolver`, sin cargar el vídeo en memoria.
+- **Red.** `Call.await()` envuelve `enqueue` en `suspendCancellableCoroutine` y cancela la llamada si se cancela la corrutina. La subida se hace en *streaming* desde el `ContentResolver`, sin cargar el vídeo en memoria. La lectura del cuerpo de la respuesta se hace dentro de `withContext(Dispatchers.IO)`: la corrutina puede reanudarse en el hilo principal y leer ahí lanzaba `NetworkOnMainThreadException`.
 - **Seguimiento en segundo plano.** El repositorio lanza el sondeo (cada 1,5 s) en un `CoroutineScope(SupervisorJob() + Dispatchers.IO)` de ámbito de aplicación, de modo que sobrevive a las pantallas. Un conjunto concurrente evita sondeos duplicados; los fallos de red se reintentan 5 veces antes de marcar el análisis como fallido; `resumePending()` retoma al arrancar los análisis que seguían en curso (el servidor conserva el resultado).
 - **Reproducción del minimapa.** Un `LaunchedEffect(playing)` avanza el índice de cuadro con `delay`, y se detiene solo al final.
 - **Backend.** FastAPI ejecuta cada trabajo con `BackgroundTasks`; el estado se comparte con un cerrojo y el resultado se guarda en disco para sobrevivir a reinicios.
@@ -212,7 +212,7 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 - **Límites del detector preentrenado**: el motor cenital usa YOLO26s‑VisDrone; el lateral, YOLOX‑s (COCO), que desde arriba detecta solo ≈40 % de los jugadores (medido en un recorte real). En vista cenital **no hay balón ni posesión** (VisDrone no tiene esa clase). El motor rechaza los vídeos donde los jugadores miden menos de ~9 px. El reparto de equipos se hace por color de camiseta, así que árbitros y porteros se asignan a un equipo. ⚠ COMPLETAR: comparar posiciones con las anotaciones del dataset para dar un error medido.
 - El baseline de SoccerNet-GSR detecta personas, no el balón: con `gamestate` la posesión es `null` y la app lo indica en lugar de inventarla.
 - El adaptador `gamestate` **no se ha ejecutado** en el entorno de desarrollo (sin GPU ni los pesos); su lectura del formato de salida de TrackLab es defensiva y falla con mensajes claros. Hay que validarlo en una máquina con GPU (véase apartado 7).
-- `usesCleartextTraffic` está activo para hablar con un servidor en la red local durante el desarrollo; en producción debe usarse HTTPS.
+- `usesCleartextTraffic` está activo para hablar con un servidor en la red local durante el desarrollo; en producción debe usarse HTTPS. En el emulador la dirección por defecto es `http://localhost:8000` y requiere `adb reverse tcp:8000 tcp:8000` (la alternativa `10.0.2.2` depende del firewall del PC).
 - El sondeo continúa con la app en memoria; para trabajos de horas sería más robusto `WorkManager`.
 
 ## 7 Pruebas y validación
@@ -230,8 +230,8 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 | `backend/tests/test_aerial.py` | 11: calibración por el rectángulo de líneas blancas (campo entero, no medio campo ni grada; sin líneas → polígono verde), teselado del detector aéreo, descarga verificada del modelo, ancla en el centro de la caja en vista cenital, `VIEW` inválida, modelo real sobre césped vacío y calibración del clip real de dron (se omiten si faltan modelo o clip) | `python -m pytest backend/tests/test_aerial.py` |
 | `backend/tests/test_api_real.py` | 2: subida de un `.mp4` por la API con el motor `topview` hasta el JSON final (sin posesión inventada, vídeo borrado, coordenadas dentro del campo); error legible con un vídeo inservible | ídem | superados |
 | `ResultParserTest` (app) | 4: equipos/jugadores/cuadros, `null` en posesión y balón, JSON mal formado y validez del resultado de ejemplo incluido en la app | `./gradlew :app:testDebugUnitTest` | ⚠ COMPLETAR (ejecutar y anotar) |
-| `ServerUrlTest` (app) | 2: direcciones válidas e inválidas | ídem | ⚠ COMPLETAR |
-| `AuthValidatorTest`, `PasswordHasherTest` (previos) | validación y hash | ídem | ⚠ COMPLETAR |
+| `ServerUrlTest` (app) | 2: direcciones válidas (incluido el recorte de rutas como `/api/health`) e inválidas | ídem | ⚠ COMPLETAR |
+| `AuthValidatorTest`, `PasswordHasherTest` (previos) | 8 y 7: validación y hash | ídem | ⚠ COMPLETAR |
 
 ### Casos de prueba
 
@@ -246,19 +246,20 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 | B7 | — | Estadísticas con trayectorias sintéticas | Distancia 40 m a 4 m/s; 1 sprint a 8 m/s; salto de 90 m ignorado | Correcto |
 | A1 | App recién instalada | Registrarse, cerrar y reabrir | Entra directamente al historial | ⚠ COMPLETAR |
 | A2 | Servidor apagado | Enviar un vídeo | Mensaje «No se pudo conectar…», sin cierre; botón vuelve a estar activo | ⚠ COMPLETAR |
-| A3 | Servidor con el modelo descargado | Elegir un vídeo de cámara fija, Analizar | Pantalla de resultado con progreso; después minimapa, equipos, jugadores y calor | ⚠ COMPLETAR |
+| A3 | Servidor con el modelo descargado | Elegir un vídeo de cámara fija, Analizar | Pantalla de resultado con progreso; después minimapa, equipos y calor | ⚠ COMPLETAR |
 | A3b | Sin servidor | «Ver un ejemplo» | Se abre al instante un resultado completo marcado como «Datos simulados» | ⚠ COMPLETAR |
 | A4 | Análisis en curso | Cerrar la app del todo y reabrirla | El análisis aparece y termina | ⚠ COMPLETAR |
 | A5 | Análisis terminado | Activar modo avión y abrirlo | Se muestra completo | ⚠ COMPLETAR |
 | A6 | — | Enviar un archivo con extensión no admitida | Mensaje de formato no admitido | ⚠ COMPLETAR |
 | A7 | — | Dirección `10.0.2.2` (sin `http://`) en Ajustes | Aviso de dirección inválida; no se guarda | ⚠ COMPLETAR |
+| A7b | Servidor parado / en marcha | Ajustes → «Probar conexión» | Parado: «El servidor no responde.» con el motivo; en marcha: «Conexión correcta.»; en ambos casos sin cierre | ⚠ COMPLETAR |
 | A8 | Historial con elementos | Eliminar uno y confirmar | Desaparece de la lista | ⚠ COMPLETAR |
 | A9 | Resultado abierto | Girar el dispositivo | Se conserva pestaña y posición del minimapa | ⚠ COMPLETAR |
 | A10 | Sesión iniciada | Cerrar sesión desde Cuenta | Vuelve a Acceso; el historial no es visible | ⚠ COMPLETAR |
 
 **Dispositivos y versiones probados:** ⚠ COMPLETAR (emulador/dispositivo, versión de Android). Entorno de compilación de referencia: Android Studio con AGP 9.5.3, Kotlin 2.2.10, Gradle 9.7.1, Android SDK 37; backend con Python 3.10+ (pruebas ejecutadas con Python 3.13).
 
-**Errores detectados y correcciones.** ⚠ COMPLETAR con los hallados al ejecutar A1–A10. Durante el desarrollo del backend, la ejecución de los tests no reveló fallos.
+**Errores detectados y correcciones.** ⚠ COMPLETAR con los hallados al ejecutar A1–A10. Durante el desarrollo del backend, la ejecución de los tests no reveló fallos. Ya corregidos al probar la app con el servidor real: (1) la app se cerraba con `NetworkOnMainThreadException` al leer la respuesta HTTP en el hilo principal (afectaba a «Probar conexión» y a «Analizar»); (2) «Probar conexión» fallaba con un mensaje genérico, ahora indica el motivo y descarta rutas pegadas por error (`/api/health`); (3) la dirección por defecto `10.0.2.2` no llegaba al PC en algunos equipos (firewall), por lo que ahora es `localhost` con `adb reverse`.
 
 **Evidencias:** salida de `pytest` (49 superados; los tests con los modelos reales se omiten si no están descargados) y capturas de A2, A3 y A6 ⚠ COMPLETAR.
 
@@ -309,14 +310,14 @@ Cada pantalla tiene un `UiState` inmutable expuesto como `StateFlow` y recogido 
 
 **Revisión, adaptación y comprobación.**
 
-- El backend se ejecutó y sus 12 tests pasan; el resultado del motor demo se inspeccionó (tamaño del JSON ≈ 110 KB, posesión 60/40).
+- El backend se ejecutó y sus 49 tests pasan; el resultado del motor demo se inspeccionó (tamaño del JSON ≈ 110 KB, posesión 60/40).
 - El código Android fue **escrito sin poder compilarlo en el entorno de la IA**: la compilación, los tests de la app y las pruebas manuales A1–A10 los realiza el equipo. ⚠ COMPLETAR: anotar los ajustes hechos al compilar.
 - Los adaptadores de los modelos reales no se han ejecutado (apartado 6); se declara explícitamente para no presentarlos como validados.
 - Cada integrante debe poder explicar el código de las partes que defiende; el reparto se documenta en el apartado 8.
 
 ## 10 Conclusiones y trabajo futuro
 
-**Cumplimiento de objetivos.** Se entrega un recorrido completo —acceso, subida, seguimiento, resultado con minimapa, estadísticas y mapas de calor, y consulta sin conexión— con una arquitectura en capas, trabajo asíncrono sin bloquear la UI, manejo de errores y estados de carga, y pruebas automatizadas de las estadísticas, el seguimiento, la calibración, el motor de vídeo y la API (37 superadas). El motor `topview` analiza vídeo real de cámara fija en CPU con un modelo preentrenado (YOLOX-s) y está validado con un vídeo de personas reales con posiciones conocidas; falta medir su precisión con partidos reales y su rendimiento en planos anchos de 1080p, donde es lento y detecta solo parte de los jugadores por muestra. El adaptador de SoccerNet (`gamestate`) está escrito pero **pendiente de validar** con GPU; el modo demo permite probar todo el flujo sin vídeo real.
+**Cumplimiento de objetivos.** Se entrega un recorrido completo —acceso, subida, seguimiento, resultado con minimapa, estadísticas y mapas de calor, y consulta sin conexión— con una arquitectura en capas, trabajo asíncrono sin bloquear la UI, manejo de errores y estados de carga, y pruebas automatizadas de las estadísticas, el seguimiento, la calibración, el motor de vídeo y la API (49 superadas en el backend). El motor `topview` analiza vídeo real de cámara fija en CPU con modelos preentrenados (YOLO26s‑VisDrone en vista cenital, YOLOX‑s en vista lateral) y está validado con un vídeo de personas reales con posiciones conocidas; falta medir su precisión con partidos reales y su rendimiento en planos anchos de 1080p, donde es lento y detecta solo parte de los jugadores por muestra. El adaptador de SoccerNet (`gamestate`) está escrito pero **pendiente de validar** con GPU; el modo demo permite probar todo el flujo sin vídeo real.
 
 **Dificultades y aprendizajes.** Elegir dónde ejecutar los modelos (móvil frente a servidor), diseñar un seguimiento robusto que sobreviva a cerrar la app, y modelar los datos para lectura offline sin sobreingeniería.
 
