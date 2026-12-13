@@ -21,15 +21,16 @@
 ## Recorrido con vídeo real
 
 0. La primera vez, `backend/iniciar_backend.bat` descarga el modelo preentrenado de detección (36 MB, necesita internet).
-1. Elige un clip de **cámara fija con el campo entero visible** (dron estático, cenital o grada; 10–60 s bastan).
-   Los jugadores deben medir al menos ~25–30 px de alto en el vídeo (4K o plano más cercano mejor que 1080p con el campo entero).
+1. Elige un clip de **dron cenital quieto con el campo entero visible** y todas sus líneas blancas (10–60 s bastan).
+   En 4K cada jugador mide ~25 px de lado; por debajo de ~9 px el motor se niega a analizar. Clip de pruebas usado:
+   TeamTrack `soccer_top` (Universidad de Tsukuba), guardado en `backend/pruebas/` (fuera de git).
 2. Comprueba la calibración antes de subirlo: `cd backend && python -m app.tools.calibrar mi_partido.mp4`
-   y abre `calibracion.jpg`. A la derecha el campo debe verse como un rectángulo con las líneas rectas.
+   y abre `calibracion.jpg`. A la izquierda el rectángulo debe caer sobre las líneas del campo y a la derecha verse con las líneas rectas.
    Si no, define `PITCH_CORNERS` con las esquinas (véase `backend/README.md`) y reinicia el servidor.
 3. En la app: **Nuevo análisis** → elige el vídeo → **Analizar**. El progreso real
-   avanza mientras el servidor procesa (en CPU puede tardar varios minutos; prueba con un clip de 10–20 s); el resultado **no** lleva la insignia «Datos simulados».
+   avanza mientras el servidor procesa (en CPU ~6 s por muestra en 4K: con `SAMPLE_FPS=2`, un clip de 20 s tarda unos 4 minutos; prueba con 10–20 s); el resultado **no** lleva la insignia «Datos simulados».
 4. Revisa el minimapa contra el vídeo original: los puntos deben seguir a los jugadores y los dos colores
-   corresponderse con las dos camisetas. La posesión aparece como «—» si no se detectó el balón de forma fiable.
+   corresponderse con las dos camisetas. La posesión aparece como «—»: en vista cenital no se detecta el balón.
 
 ## Casos de error para la defensa
 

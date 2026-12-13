@@ -17,7 +17,7 @@
     <string name="action_back">Volver</string>
 
     <!-- Engines -->
-    <string name="engine_topview">Cámara fija</string>
+    <string name="engine_topview">Dron cenital</string>
     <string name="engine_demo">Ejemplo</string>
 
     <!-- New analysis -->
@@ -26,8 +26,8 @@
     <string name="new_change_video">Cambiar vídeo</string>
     <string name="new_no_video">Ningún vídeo seleccionado</string>
     <string name="new_name_label">Nombre del análisis</string>
-    <string name="new_tips_title">Cómo grabar el vídeo</string>
-    <string name="new_tips_body">Cámara quieta (dron estático, trípode o grada) y el campo entero a la vista. Cuanto más resolución, mejor: los jugadores deben verse con claridad, no como puntos. El análisis puede tardar unos minutos.</string>
+    <string name="new_tips_title">Cómo grabar el vídeo (vista cenital)</string>
+    <string name="new_tips_body">Graba desde arriba con un dron quieto, a una altura desde la que se vea el campo entero con todas sus líneas blancas (también las esquinas). Mejor en 4K: cada jugador debe medir más de 9 píxeles. Sin zoom ni movimiento de cámara, y 1 o 2 minutos bastan. El análisis puede tardar unos minutos y no detecta el balón, así que no hay posesión.</string>
     <string name="new_sample">¿No tienes un vídeo? Ver un ejemplo</string>
     <string name="new_submit">Analizar</string>
     <string name="new_uploading">Subiendo vídeo…</string>

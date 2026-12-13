@@ -11,7 +11,7 @@ cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m app.tools.descargar_modelo                # modelo preentrenado (36 MB, una vez)
-python -m pytest                                    # 37 tests (incluye un vídeo .mp4 de extremo a extremo)
+python -m pytest                                    # 49 tests (incluye un vídeo .mp4 de extremo a extremo)
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -34,7 +34,7 @@ El vídeo se borra del servidor al acabar el procesamiento; solo se conserva `re
 | --- | --- | --- | --- |
 | `demo` | cualquier vídeo | ninguno (partido sintético, `simulated: true`) | probado |
 | `gamestate` | retransmisión (cámara de TV) | SoccerNet **sn-gamestate / TrackLab**: YOLOv8, ReID, tracking, equipo y calibración de campo preentrenados | adaptador escrito; requiere GPU y no se ha ejecutado en el entorno de desarrollo |
-| `topview` | **vídeo real de cámara fija** (dron estático, cenital, grada) con el campo entero visible | **YOLOX-s preentrenado (COCO, ONNX)** para jugadores y balón; homografía de 4 esquinas, seguimiento y k‑means por camiseta | probado con el modelo real sobre un `.mp4` de personas reales (véase *Precisión medida*); falta medirlo con partidos reales. CPU, sin PyTorch |
+| `topview` | **vídeo real de cámara fija**: dron cenital (por defecto, `VIEW=top`) o cámara a nivel de grada (`VIEW=side`), con el campo entero visible | **modelo preentrenado**: YOLO26s‑VisDrone (ONNX, onnxruntime) en vista cenital; YOLOX‑s COCO (ONNX, OpenCV DNN) en vista lateral. Homografía de 4 esquinas, seguimiento y k‑means por camiseta | cenital probado con un clip real de dron (véase *Resultados medidos*); lateral probado solo con imágenes sueltas y vídeo sintético. CPU, sin PyTorch |
 
 ### Activar `gamestate`
 
@@ -44,58 +44,76 @@ El vídeo se borra del servidor al acabar el procesamiento; solo se conserva `re
 
 ### Usar `topview` con un vídeo real
 
-La detección la hace un **modelo preentrenado** (YOLOX-s, pesos COCO, 36 MB) en formato ONNX, ejecutado con
-OpenCV: no se entrena nada ni hace falta PyTorch ni GPU. El modelo se baja una sola vez (huella SHA-256 verificada):
+La detección la hace un **modelo preentrenado** en formato ONNX ejecutado en CPU: no se entrena nada ni hace falta
+PyTorch ni GPU. Según la vista (`VIEW`, por defecto `top`):
+
+| Vista | Modelo (preentrenado) | Tamaño | Ejecución |
+| --- | --- | --- | --- |
+| `top` (dron cenital) | **YOLO26s entrenado con VisDrone** (`yolo26s_visdrone_640.onnx`, clases *pedestrian* y *people*) | 38 MB | onnxruntime |
+| `side` (grada) | **YOLOX‑s entrenado con COCO** (`yolox_s.onnx`, clase *person* y *sports ball*) | 36 MB | OpenCV DNN |
+
+Un detector COCO ve personas «de lado» y desde arriba detecta poco: en el clip de dron de prueba encontró 6 de ~15
+jugadores de un recorte; el modelo aéreo, los 15. Por eso la vista cenital usa el modelo aéreo. VisDrone no tiene
+clase balón, así que **en vista cenital no hay balón ni posesión** (`possession: null`).
+
+Los modelos se bajan una sola vez (huella SHA‑256 verificada):
 
 ```bash
-python -m app.tools.descargar_modelo        # guarda backend/models/yolox_s.onnx
+python -m app.tools.descargar_modelo            # el de la vista activa → backend/models/
+python -m app.tools.descargar_modelo --todos    # ambos
 ```
 
-(`iniciar_backend.bat` lo hace solo.) Sin red, copia `yolox_s.onnx` en `backend/models/` o apunta `YOLOX_MODEL` a él.
+(`iniciar_backend.bat` lo hace solo.) Sin red, copia el `.onnx` en `backend/models/` o apunta `AERIAL_MODEL` /
+`YOLOX_MODEL` a él.
 
-1. **Requisitos del vídeo**: cámara **fija** durante todo el clip, **campo entero visible** y césped verde
-   que contraste con el entorno. Cuanto más alto y frontal el plano, mejor. 10–60 s bastan para probar.
+1. **Requisitos del vídeo (cenital)**: dron **quieto** todo el clip, **campo entero** con todas sus líneas blancas
+   (las cuatro esquinas) y vista lo más vertical posible, **4K** si se puede: cada jugador debe medir más de ~9 px.
+   Con 1 minuto basta para probar. Fuente de pruebas: dataset TeamTrack (soccer_top).
 2. **Comprobar la calibración** (recomendado):
 
    ```bash
    python -m app.tools.calibrar mi_partido.mp4        # escribe calibracion.jpg
    ```
 
-   A la izquierda se ve el campo detectado con sus 4 esquinas; a la derecha, la vista cenital: debe ser un
-   rectángulo con las líneas rectas. La herramienta imprime también la línea `PITCH_CORNERS=…` en píxeles.
-3. **Si el campo no se detecta bien** (césped seco, esquinas fuera de plano…), indica las esquinas a mano
+   A la izquierda se ve el rectángulo detectado sobre las líneas del campo; a la derecha, la vista cenital: debe
+   ser un rectángulo con las líneas rectas. La herramienta imprime también la línea `PITCH_CORNERS=…` en píxeles.
+   En vista cenital el campo se detecta por el **rectángulo de líneas blancas** (toma las líneas que forman un
+   rectángulo 105:68 con más perímetro cubierto); si no lo encuentra, cae al mayor polígono verde.
+3. **Si el campo no se detecta bien** (líneas tapadas, esquinas fuera de plano…), indica las esquinas a mano
    antes de arrancar el servidor, en píxeles del vídeo original y en cualquier orden:
 
    ```bash
-   export PITCH_CORNERS="120,80,3700,90,3720,2000,100,1990"      # PowerShell: $env:PITCH_CORNERS="..."
+   export PITCH_CORNERS="473,121,3404,121,3404,2002,473,2002"    # PowerShell: $env:PITCH_CORNERS="..."
    ```
-4. Arrancar el servidor, elegir el modo **Cámara fija** en la app y subir el vídeo.
+4. Arrancar el servidor y subir el vídeo desde la app.
 
 | Variable | Por defecto | Efecto |
 | --- | --- | --- |
+| `VIEW` | `top` | `top` (dron cenital) o `side` (cámara a nivel de grada) |
 | `PITCH_CORNERS` | detección automática | 8 números `x1,y1,…,x4,y4`; esquinas del campo en píxeles |
-| `YOLOX_MODEL` | `backend/models/yolox_s.onnx` | Ruta de otro modelo YOLOX `.onnx` |
-| `DETECT_CONF` | `0.2` | Confianza mínima de persona (0‑1). Más baja = más jugadores lejanos pero más falsos positivos |
-| `DETECT_ZOOM` | automático | Escala previa de la imagen. Por defecto se calcula con la homografía para que un jugador mida ~48 px (se amplía si es pequeño, se reduce si es grande) |
-| `SAMPLE_FPS` | `3` | Muestras analizadas por segundo de vídeo. El coste es proporcional |
+| `AERIAL_MODEL` | `backend/models/yolo26s_visdrone_640.onnx` | Ruta de otro modelo aéreo `.onnx` (salida `[x1,y1,x2,y2,conf,clase]`) |
+| `YOLOX_MODEL` | `backend/models/yolox_s.onnx` | Ruta de otro modelo YOLOX `.onnx` (vista `side`) |
+| `DETECT_CONF` | `0.3` (`top`) / `0.2` (`side`) | Confianza mínima de persona (0‑1). Más baja = más jugadores lejanos pero más falsos positivos |
+| `DETECT_ZOOM` | `1` (`top`) / automático (`side`) | Escala previa de la imagen |
+| `SAMPLE_FPS` | `2` | Muestras analizadas por segundo de vídeo. El coste es proporcional |
 | `MIN_TRACK_S` | `2.0` | Un track más corto que esto se descarta como ruido |
 
-**Tamaño del jugador y velocidad.** YOLOX detecta bien a partir de ~40 px de alto y, con ampliación automática, hasta
-~25 px; por debajo el motor se niega a analizar con un mensaje claro. Lo que decide el tamaño es la resolución y lo
-cerca que esté el plano. Orientativo: 1080p con el campo entero (jugadores de ~30 px) es el caso difícil y lento;
-4K o un dron que enfoque medio campo van mejor. El tiempo crece con el área del campo en píxeles y con `SAMPLE_FPS`
-(en la máquina de desarrollo, un vídeo de 1080p con el campo entero tardó unos 8 s por muestra: bájalo para probar).
+**Velocidad.** El fotograma se analiza en teselas de 640 px a resolución nativa. En 4K con el campo entero hay unas 24
+teselas por muestra: en la máquina de desarrollo (4 núcleos compartidos) unos 6 s por muestra; con `SAMPLE_FPS=2`, un
+minuto de vídeo son 120 muestras. Para probar, baja `SAMPLE_FPS` o recorta el clip.
 
-**Precisión medida** (modelo real, `.mp4` de 1920×1080 con 16 personas reales pegadas sobre un campo en perspectiva,
-posiciones conocidas, jugadores de 24–35 px): 15 de 16 jugadores seguidos, error de posición medio 0,53 m
-(p95 0,72 m) y ~50 % de los jugadores detectados en cada muestra; el seguimiento cubre los huecos. No es un partido
-real: los «jugadores» son recortes de fotos y no llevan camiseta de equipo, así que el reparto por equipos solo se ha
-probado con detecciones simuladas.
+**Resultados medidos** (clip real de dron de TeamTrack, 3840×2160, 30 fps, 60 s; sin anotaciones, comprobado a ojo):
+- Calibración: el rectángulo detectado coincide con las líneas del campo y la escala sale coherente
+  (27,9 px/m a lo largo y 27,7 px/m a lo ancho). La calibración por el polígono verde fallaba en este vídeo
+  (cogía el césped de las bandas).
+- Detección en un recorte con ~15 jugadores: YOLOX‑s COCO 6 (≈40 %); YOLO26s‑VisDrone 15 (incluye camisetas blancas).
+- Motor completo sobre 12 s a 1 muestra/s: 22–26 jugadores por muestra, equipos repartidos 166/152 observaciones, 79 s.
+  No se midió el error de posición contra una verdad terreno (el dataset incluye anotaciones; falta compararlas).
 
-**Límites**: cámara en movimiento (se rechaza con un error claro), jugadores muy pequeños, árbitros y porteros que
-se reparten entre los dos equipos por su color. El balón (clase «sports ball» de COCO) es diminuto y casi no se
-detecta: solo se usa si aparece en ≥ 10 % de las muestras; si no, la posesión es `null` en vez de inventarse.
-La calibración del campo (esquinas) es geometría, no un modelo: se detecta por el color verde o se fija con `PITCH_CORNERS`.
+**Límites**: cámara en movimiento (se rechaza con un error claro), vídeo cenital desviado de la vertical o girado
+(la detección de líneas asume el campo casi alineado con el fotograma; si no, usa `PITCH_CORNERS`), jugadores muy
+pequeños, árbitros y porteros que se reparten entre los dos equipos por su color. En vista cenital no hay balón.
+La calibración del campo (esquinas) es geometría, no un modelo: se fija con `PITCH_CORNERS` o se detecta sola.
 
 ## Formato del resultado
 
@@ -121,6 +139,6 @@ compacidad del equipo y posesión (jugador a ≤ 3 m del balón).
 
 ## Licencias
 
-Los modelos, datasets y librerías (YOLOX / COCO, SoccerNet / sn-gamestate, etc.)
+Los modelos, datasets y librerías (YOLO26 / VisDrone, YOLOX / COCO, TeamTrack, SoccerNet / sn-gamestate, etc.)
 tienen sus propias licencias y condiciones de uso (algunos datos de SoccerNet requieren
 aceptar un acuerdo). Consúltalas en cada repositorio antes de redistribuir pesos o vídeos.

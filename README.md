@@ -24,7 +24,7 @@ Grupo ⚠ COMPLETAR · ⚠ COMPLETAR (integrantes y roles; ver la memoria para e
 
 | Uso | Entrada | Qué hace |
 | --- | --- | --- |
-| **Análisis de vídeo** | Vídeo real con la cámara quieta (dron estático, cenital o grada) y el campo entero visible | El servidor detecta jugadores y balón con **YOLOX-s preentrenado (COCO, ONNX)**, los proyecta al campo con una homografía de 4 esquinas y los sigue. **Funciona en CPU, sin PyTorch** |
+| **Análisis de vídeo** | Vídeo real de **dron cenital quieto** con el campo entero visible | El servidor detecta a los jugadores con un **YOLO26s preentrenado con VisDrone (ONNX)**, calibra el campo por sus líneas blancas, los proyecta con una homografía y los sigue. **Funciona en CPU, sin PyTorch.** No detecta el balón (sin posesión). Hay también un modo de cámara lateral con YOLOX-s |
 | **Ver un ejemplo** | Ninguna | Botón «¿No tienes un vídeo? Ver un ejemplo» en *Nuevo análisis*: abre un resultado ya calculado e incluido en la app (datos simulados, se marca como tal). No necesita servidor ni internet |
 
 El backend conserva además un adaptador experimental `gamestate` (retransmisión de TV con SoccerNet, requiere GPU) y un
@@ -40,7 +40,7 @@ Ilustración del resultado (render del motor demo):
 
 Kotlin 2.2 · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room 2.8 (v2 con migración) ·
 DataStore · Corrutinas y Flow · OkHttp 4.12 · Credential Manager y MSAL (acceso social) ·
-Backend: Python · FastAPI · OpenCV · modelo preentrenado YOLOX-s (ONNX).
+Backend: Python · FastAPI · OpenCV · onnxruntime · modelos preentrenados YOLO26s‑VisDrone y YOLOX‑s (ONNX).
 
 ## Arquitectura
 
@@ -79,7 +79,7 @@ cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m app.tools.descargar_modelo                # modelo preentrenado de detección (36 MB, una vez)
-python -m pytest                                    # 37 tests (incluye un vídeo .mp4 de extremo a extremo)
+python -m pytest                                    # 49 tests (incluye un vídeo .mp4 de extremo a extremo)
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -156,7 +156,8 @@ esquema siempre coincide con el cliente configurado.
 | --- | --- | --- |
 | Servicio de análisis propio (`backend/`) | Procesar vídeos | URL en Ajustes de la app; sin credenciales |
 | Google Identity / Microsoft Entra | Acceso social | `local.properties` (no versionado) |
-| **YOLOX-s** (Megvii, Apache 2.0), pesos COCO en ONNX | Motor `topview`: detección de jugadores y balón (modelo preentrenado, sin reentrenar) | Se descarga con `python -m app.tools.descargar_modelo` (SHA-256 verificado) |
+| **YOLO26s‑VisDrone** (Ultralytics, `betty0/uav-traffic-vision` en Hugging Face; pesos entrenados con VisDrone, solo uso académico) en ONNX | Motor `topview`, vista cenital (por defecto): detección de jugadores desde un dron (modelo preentrenado, sin reentrenar) | Se descarga con `python -m app.tools.descargar_modelo` (SHA-256 verificado) |
+| **YOLOX-s** (Megvii, Apache 2.0), pesos COCO en ONNX | Motor `topview`, vista lateral (`VIEW=side`): jugadores y balón (modelo preentrenado, sin reentrenar) | Se descarga con `python -m app.tools.descargar_modelo` (SHA-256 verificado) |
 | OpenCV (Apache 2.0) | Lectura de vídeo, ejecución del modelo ONNX (DNN) y geometría | `backend/requirements.txt` |
 | SoccerNet `sn-gamestate` (opcional) | Motor `gamestate` (retransmisión, requiere GPU) | Variables de entorno de `backend/README.md` |
 
