@@ -3,6 +3,7 @@ package com.example.pitchvision.data.remote
 import com.example.pitchvision.domain.matches.Competition
 import com.example.pitchvision.domain.matches.Match
 import com.example.pitchvision.domain.matches.MatchesException
+import com.example.pitchvision.domain.matches.MatchesRemote
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -22,8 +23,8 @@ class MatchesApi(
         .readTimeout(20, TimeUnit.SECONDS)
         .build(),
     private val baseUrl: String = "https://api.football-data.org/v4",
-) {
-    suspend fun seasonMatches(competition: Competition): List<Match> {
+) : MatchesRemote {
+    override suspend fun seasonMatches(competition: Competition): List<Match> {
         if (apiKey.isBlank()) throw MatchesException.MissingApiKey
         val request = Request.Builder()
             .url("$baseUrl/competitions/${competition.code}/matches")
