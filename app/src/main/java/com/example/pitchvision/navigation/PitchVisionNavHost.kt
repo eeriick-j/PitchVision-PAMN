@@ -18,9 +18,11 @@ import com.example.pitchvision.ui.analysis.AnalysisListScreen
 import com.example.pitchvision.ui.analysis.NewAnalysisScreen
 import com.example.pitchvision.ui.analysis.ResultScreen
 import com.example.pitchvision.ui.auth.AuthScreen
+import com.example.pitchvision.ui.matches.MatchesScreen
 import com.example.pitchvision.ui.settings.SettingsScreen
 import com.example.pitchvision.viewmodel.AnalysisListViewModel
 import com.example.pitchvision.viewmodel.AuthViewModel
+import com.example.pitchvision.viewmodel.MatchesViewModel
 import com.example.pitchvision.viewmodel.NewAnalysisViewModel
 import com.example.pitchvision.viewmodel.ResultViewModel
 import com.example.pitchvision.viewmodel.SessionState
@@ -33,6 +35,7 @@ object Routes {
     const val RESULT = "result/{id}"
     const val SETTINGS = "settings"
     const val ACCOUNT = "account"
+    const val MATCHES = "matches"
 
     fun result(id: String) = "result/$id"
 }
@@ -72,6 +75,7 @@ fun PitchVisionNavHost(
                     onOpen = { navController.navigate(Routes.result(it)) },
                     onSettings = { navController.navigate(Routes.SETTINGS) },
                     onAccount = { navController.navigate(Routes.ACCOUNT) },
+                    onMatches = { navController.navigate(Routes.MATCHES) },
                 )
             }
         }
@@ -109,6 +113,12 @@ fun PitchVisionNavHost(
                 factory = SettingsViewModel.factory(container.settingsStore, container.analysisApi),
             )
             SettingsScreen(viewModel = settingsViewModel, onBack = { navController.popBackStack() })
+        }
+        composable(Routes.MATCHES) {
+            val matchesViewModel: MatchesViewModel = viewModel(
+                factory = MatchesViewModel.factory(container.matchesRepository),
+            )
+            MatchesScreen(viewModel = matchesViewModel, onBack = { navController.popBackStack() })
         }
         composable(Routes.ACCOUNT) {
             val user = uiState.session.userOrNull()

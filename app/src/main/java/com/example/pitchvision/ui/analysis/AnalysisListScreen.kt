@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,6 +68,7 @@ fun AnalysisListScreen(
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
     onAccount: () -> Unit,
+    onMatches: () -> Unit,
 ) {
     val analyses by viewModel.analyses.collectAsStateWithLifecycle()
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,6 +90,9 @@ fun AnalysisListScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = onMatches) {
+                    Icon(Icons.Outlined.SportsSoccer, contentDescription = stringResource(R.string.matches_open))
+                }
                 IconButton(onClick = onSettings) {
                     Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.list_settings))
                 }
