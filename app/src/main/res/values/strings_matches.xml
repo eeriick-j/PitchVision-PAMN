@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="matches_title">Partidos</string>
+    <string name="matches_open">Partidos de las ligas</string>
+    <string name="matches_refresh">Actualizar partidos</string>
+    <string name="matches_tab_upcoming">Próximos</string>
+    <string name="matches_tab_results">Resultados</string>
+    <string name="matches_matchday">Jornada %1$d</string>
+    <string name="matches_vs">vs</string>
+    <string name="matches_status_live">En juego</string>
+    <string name="matches_status_finished">Final</string>
+    <string name="matches_status_postponed">Aplazado</string>
+    <string name="matches_status_cancelled">Cancelado</string>
+    <string name="matches_empty_upcoming">No hay próximos partidos en esta competición.</string>
+    <string name="matches_empty_results">Todavía no hay resultados en esta competición.</string>
+    <string name="matches_updated">Actualizado a las %1$s</string>
+    <string name="matches_source">Datos de football-data.org</string>
+    <string name="matches_dismiss">Cerrar aviso</string>
+    <string name="matches_error_key">Falta la clave de football-data.org. Añade FOOTBALL_DATA_API_KEY a local.properties y vuelve a compilar.</string>
+    <string name="matches_error_network">No se pudo conectar. Se muestran los partidos guardados.</string>
+    <string name="matches_error_rate">Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.</string>
+    <string name="matches_error_not_allowed">La clave no es válida o esta competición no está en el plan gratuito.</string>
+    <string name="matches_error_server">El servicio de partidos ha fallado (HTTP %1$d).</string>
+    <string name="matches_error_invalid">El servicio de partidos ha devuelto una respuesta no válida.</string>
+</resources>

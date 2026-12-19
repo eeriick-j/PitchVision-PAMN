@@ -17,6 +17,7 @@ fun localProperty(key: String): String = localProperties.getProperty(key)?.trim(
 
 val googleWebClientId = localProperty("GOOGLE_WEB_CLIENT_ID")
 val microsoftClientId = localProperty("MICROSOFT_CLIENT_ID")
+val footballDataApiKey = localProperty("FOOTBALL_DATA_API_KEY")
 
 android {
     namespace = "com.example.pitchvision"
@@ -35,6 +36,7 @@ android {
 
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"$microsoftClientId\"")
+        buildConfigField("String", "FOOTBALL_DATA_API_KEY", "\"$footballDataApiKey\"")
         manifestPlaceholders["microsoftAuthScheme"] = "msal$microsoftClientId"
     }
 

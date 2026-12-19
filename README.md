@@ -15,6 +15,7 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* · 4.º Ingen
 - **Qué hace:** a partir de un vídeo grabado desde un dron cenital quieto, sitúa a cada jugador en un campo de 105 × 68 m y calcula cómo se mueve cada equipo.
 - **Cómo:** el móvil sube el vídeo a un **servicio Python propio** (`backend/`), que detecta a los jugadores con un modelo preentrenado (**YOLO26s‑VisDrone** en ONNX), calibra el campo por sus líneas blancas y los sigue. **Funciona en CPU.**
 - **Resultado:** la app sigue el progreso, guarda el resultado en **Room** y lo muestra en tres pestañas: **minimapa**, **equipos** y **mapas de calor**. Se puede consultar **sin conexión**.
+- **Partidos:** próximos partidos y resultados de seis competiciones (LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y Champions League), con datos de **football-data.org** guardados en Room para verlos sin conexión.
 - **Objetivo:** acercar a entrenadores y analistas de fútbol base un análisis de posiciones que normalmente requiere sistemas ópticos o GPS costosos.
 
 ## 2 · Autores
@@ -34,6 +35,7 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* · 4.º Ingen
 | Resultado | **Minimapa** con reproducción, **comparativa de equipos** y **mapas de calor** por equipo. |
 | Ajustes | Dirección del servidor con **«Probar conexión»**, que indica el motivo si falla. |
 | Cuenta | Perfil, método de acceso y cierre de sesión. |
+| Partidos | Próximos partidos y resultados por liga, con fecha, jornada, estado, marcador y estadio. Deslizar para actualizar; se ven sin conexión. |
 
 El análisis **continúa en segundo plano** y se reanuda al volver a abrir la app.
 
@@ -79,6 +81,16 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
 
 *Figuras 10 y 11 · Sesión iniciada en la pantalla Cuenta, con el tema claro y el oscuro del sistema.*
 
+<p align="center">
+  <img src="docs/img/capturas/11_historial_con_partidos.png" width="200" alt="Historial con el acceso a Partidos">
+  &nbsp;
+  <img src="docs/img/capturas/12_partidos_proximos.png" width="200" alt="Partidos: próximos">
+  &nbsp;
+  <img src="docs/img/capturas/13_partidos_resultados.png" width="200" alt="Partidos: resultados">
+</p>
+
+*Figuras 12 a 14 · Acceso a «Partidos» desde el historial (icono del balón) y pestañas de próximos partidos y resultados de LaLiga.*
+
 **Bocetos del diseño inicial**
 
 <p align="center">
@@ -87,7 +99,7 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
   <img src="docs/img/bocetos/05_resultado_diseno_inicial.png" width="240" alt="Boceto de Resultado con pestaña Jugadores">
 </p>
 
-*Figuras 12 y 13 · Bocetos de baja fidelidad que reconstruyen el diseño inicial: el selector de tres modos de análisis y la pestaña «Jugadores», que se retiraron en la versión final.*
+*Figuras 15 y 16 · Bocetos de baja fidelidad que reconstruyen el diseño inicial: el selector de tres modos de análisis y la pestaña «Jugadores», que se retiraron en la versión final.*
 
 ## 5 · Tecnologías
 
@@ -95,10 +107,11 @@ El análisis **continúa en segundo plano** y se reanuda al volver a abrir la ap
 |:--|:--|
 | Interfaz | Kotlin 2.2 · Jetpack Compose · Material 3 · Navigation Compose |
 | Estado y asincronía | MVVM · `StateFlow` · corrutinas y `Flow` |
-| Datos | Room 2.8 (esquema v2 con migración) · DataStore Preferences |
+| Datos | Room 2.8 (esquema v3 con migraciones) · DataStore Preferences |
 | Red | OkHttp 4.12 · `org.json` |
 | Autenticación | Credential Manager (Google) · MSAL (Microsoft) · PBKDF2‑HMAC‑SHA256 |
 | Pruebas | JUnit 4 · `kotlinx-coroutines-test` · pytest |
+| Datos de fútbol | API REST de football-data.org (v4) |
 | Backend | Python · FastAPI · OpenCV · onnxruntime · YOLO26s‑VisDrone y YOLOX‑s (ONNX) |
 
 ## 6 · Arquitectura
@@ -177,7 +190,7 @@ Sin servidor también se puede probar la app con **«Ver un ejemplo»**. El víd
 
 | Parte | Tests | Comando |
 |:--|--:|:--|
-| App (validación, hash, parser, URL del servidor y ViewModels) | 52 | `./gradlew :app:testDebugUnitTest` |
+| App (validación, hash, lectores de JSON, URL del servidor, partidos y ViewModels) | 78 | `./gradlew :app:testDebugUnitTest` |
 | Backend (estadísticas, API, seguimiento, calibración y motor cenital) | 49 | `cd backend && python -m pytest` |
 
 ## 10 · Configuración de Google y Microsoft
@@ -188,11 +201,13 @@ Los identificadores OAuth **no se versionan**. Se leen desde `local.properties`,
 sdk.dir=...
 GOOGLE_WEB_CLIENT_ID=1234567890-abc...apps.googleusercontent.com
 MICROSOFT_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+FOOTBALL_DATA_API_KEY=tu_token_de_football_data
 ```
 
-Sin estas claves la app funciona con cuentas locales.
+Sin las claves de Google y Microsoft la app funciona con cuentas locales; sin `FOOTBALL_DATA_API_KEY`, la pantalla de partidos muestra un aviso explicativo.
 
 - **Google:** en [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crea un ID de cliente OAuth de tipo **«Aplicación web»** (su identificador va en `GOOGLE_WEB_CLIENT_ID`) y un **cliente de Android** con el paquete `com.example.pitchvision` y la SHA‑1 de depuración (`./gradlew signingReport`).
+- **football-data.org:** regístrate gratis en [football-data.org](https://www.football-data.org); el token llega por correo y va en `FOOTBALL_DATA_API_KEY`. El plan gratuito permite 10 peticiones por minuto, así que la app descarga una temporada por petición y la guarda en caché 10 minutos.
 - **Microsoft:** registra una aplicación en [Azure Portal](https://portal.azure.com) → *Microsoft Entra ID*, añade la plataforma **Android** con el mismo paquete, la SHA‑1 y la URI `msal<client-id>://auth`, y copia el *Application (client) ID* en `MICROSOFT_CLIENT_ID`.
 
 ## 11 · Servicios, recursos y licencias
@@ -203,6 +218,7 @@ Sin estas claves la app funciona con cuentas locales.
 | Google Identity · Microsoft Entra | Acceso social | Condiciones de cada proveedor |
 | **YOLO26s‑VisDrone** (Ultralytics; pesos de `betty0/uav-traffic-vision` en Hugging Face) | Detección de jugadores desde dron | Solo uso académico |
 | **YOLOX‑s** (Megvii) | Modo de cámara lateral | Apache 2.0; pesos COCO (CC BY 4.0) |
+| **football-data.org** | Próximos partidos y resultados | Plan gratuito; resultados con algo de retraso; se cita la fuente en la app |
 | OpenCV · Jetpack · OkHttp · Material Icons | Vídeo y geometría · app · red · iconos | Apache 2.0 |
 
 Ningún secreto se versiona. Las capturas y figuras de `docs/img` son propias.
