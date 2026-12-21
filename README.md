@@ -18,12 +18,16 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* · 4.º Ingen
 - **Partidos:** próximos partidos y resultados de seis competiciones (LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y Champions League), con datos de **football-data.org** guardados en Room para verlos sin conexión.
 - **Objetivo:** acercar a entrenadores y analistas de fútbol base un análisis de posiciones que normalmente requiere sistemas ópticos o GPS costosos.
 
-## 2 · Autores
-
-- Aridane Miranda Domínguez
-- Erick Justo Sosa
+## 2 · Autores y aportaciones individuales
 
 **Grupo 17**
+
+| Integrante | Aportaciones principales | Commits |
+|:--|:--|--:|
+| **Erick Justo Sosa** | Proyecto Android y módulo de autenticación (cuentas locales, Google y Microsoft); backend completo (API, estadísticas, seguimiento, calibración, motor cenital y detectores) con sus tests; capas de dominio y datos de los análisis; ViewModels y pantallas de historial, nuevo análisis, resultado y ajustes; corrección de la conexión con el servidor; primera versión de la documentación. | 42 |
+| **Aridane Miranda Domínguez** | Funcionalidad de **partidos** (cliente de football-data.org, tabla en Room con la migración 2 → 3, repositorio, ViewModel, pantalla y 26 tests), desarrollada en la rama `feature/17-partidos` con su issue y su pull request; tests de ViewModel (31) con repositorios falsos; corrección de la configuración de Java de Gradle; capturas, bocetos y README; revisión de la memoria. | 13 |
+
+El detalle está en el historial de commits, las [issues](https://github.com/eeriick-j/PitchVision-PAMN/issues) y los [pull requests](https://github.com/eeriick-j/PitchVision-PAMN/pulls) del repositorio.
 
 ## 3 · Funcionalidades
 
